@@ -25,9 +25,7 @@ type HandbookContextValues = HandbookProviderConfig & {
   activeTab: string | undefined;
   /** Whether the sidebar is expanded. */
   sidebarExpanded: boolean;
-  /** Whether the Handbook document is still loading. */
-  loading: boolean;
-  /** Handbook document fetched from the dataset. */
+  /** Handbook document fetched from the dataset, or undefined while it loads or when there isn't one. */
   handbook: SanityHandbook | undefined;
   /** Selects a tab by ID. */
   setActiveTab: (id: string) => void;
@@ -72,7 +70,7 @@ export function HandbookProvider({
 }: HandbookProviderProps) {
   const [activeTab, setActiveTab] = useState<string | undefined>(undefined);
   const [sidebarExpanded, setSidebarExpanded] = useState(true);
-  const { handbook, loading } = useHandbookDocument();
+  const handbook = useHandbookDocument();
 
   return (
     <HandbookContext
@@ -83,7 +81,6 @@ export function HandbookProvider({
         undocumentedFieldMessage,
         activeTab,
         sidebarExpanded,
-        loading,
         handbook,
         setActiveTab,
         setSidebarExpanded,

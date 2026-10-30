@@ -6,7 +6,14 @@ interface CompiledField {
   /** Field name. */
   name: string;
   /** Resolved type, with its name and base type details. */
-  type: { name: string; title?: string; description?: string; fields?: unknown[]; of?: unknown[] };
+  type: {
+    name: string;
+    title?: string;
+    description?: string;
+    fields?: unknown[];
+    of?: unknown[];
+    handbook?: FieldDefinition["handbook"];
+  };
   /** Title set on an inline object definition. */
   title?: string;
   /** Description set on an inline object definition. */
@@ -138,7 +145,8 @@ function normalizeField(field: unknown, visited = new Set<string>()) {
       type: typeName,
       title: field.title ?? field.type.title,
       description: field.description ?? field.type.description,
-      handbook: field.handbook,
+      // Sanity compiles a field's own properties onto its type, so that's where its documentation ends up.
+      handbook: field.handbook ?? field.type.handbook,
     };
 
     if (!visited.has(typeName)) {

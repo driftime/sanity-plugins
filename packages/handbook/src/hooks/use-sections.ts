@@ -34,11 +34,11 @@ interface Section {
  * @returns The built-in pages, the configured document roles, and the guide groups, as sections.
  */
 export function useSections(): Section[] {
-  const { roles, handbook, loading } = useHandbookContext();
+  const { roles, handbook } = useHandbookContext();
 
   return [
     ...gettingStartedSections(),
     ...documentTypesSections(roles),
-    ...(loading || !isDefined(handbook) ? [] : guidesSections(handbook)),
+    ...(isDefined(handbook) ? guidesSections(handbook) : []),
   ];
 }

@@ -39,8 +39,8 @@ export const guideTypeName = "handbook.guide";
 export interface SanityHandbookGuideGroup {
   /** Group title in the sidebar. */
   title: string;
-  /** Guides in the group, in order. */
-  guides: SanityKeyedArray<SanityHandbookGuide>;
+  /** Guides in the group, in order, or undefined when none have been added. */
+  guides?: SanityKeyedArray<SanityHandbookGuide>;
 }
 
 /**
@@ -50,8 +50,8 @@ export interface SanityHandbookGuideGroup {
  */
 export type SanityHandbook = Strict<SanityDocument> & {
   _type: typeof handbookTypeName;
-  /** Guide groups, in order. */
-  groups: SanityKeyedArray<SanityHandbookGuideGroup>;
+  /** Guide groups, in order, or undefined when none have been added. */
+  groups?: SanityKeyedArray<SanityHandbookGuideGroup>;
 };
 
 /** Schema type name of the Handbook document. */

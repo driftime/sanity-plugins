@@ -1,37 +1,34 @@
 import { useEffect, useState } from "react";
-import { useClient } from "sanity";
+import { useDocumentStore } from "sanity";
 
 import { apiVersion } from "@/config/defaults";
 import { handbookDocumentsQuery, handbookQuery } from "@/groq/documents";
-import { fetchQuery } from "@/lib/groq";
 import type { SanityHandbook } from "@/types";
 
 /**
- * Fetches the Handbook document with its guides expanded, refetching when any Handbook document changes.
+ * Reads the published Handbook document with its guides expanded, updating when any Handbook document is published.
  *
- * @returns The Handbook document, and whether it's still loading.
+ * @returns The Handbook document, or undefined while it loads or when there isn't one.
  */
 export function useHandbookDocument() {
-  const client = useClient({ apiVersion });
-  const [handbook, setHandbook] = useState<SanityHandbook | undefined>(undefined);
-  const [loading, setLoading] = useState(true);
+  const documentStore = useDocumentStore();
+  const [handbook, setHandbook] = useState<SanityHandbook>();
 
   useEffect(() => {
-    async function fetchHandbook() {
-      setHandbook(await fetchQuery(client, handbookQuery));
-      setLoading(false);
-    }
-
-    void fetchHandbook();
-
-    const subscription = client.listen(handbookDocumentsQuery).subscribe(() => {
-      void fetchHandbook();
-    });
+    const subscription = documentStore
+      .listenQuery(
+        { fetch: handbookQuery, listen: handbookDocumentsQuery },
+        {},
+        { apiVersion, perspective: "published", throttleTime: 1000 },
+      )
+      .subscribe((result: SanityHandbook | null) => {
+        setHandbook(result ?? undefined);
+      });
 
     return () => {
       subscription.unsubscribe();
     };
-  }, [client]);
+  }, [documentStore]);
 
-  return { handbook, loading };
+  return handbook;
 }

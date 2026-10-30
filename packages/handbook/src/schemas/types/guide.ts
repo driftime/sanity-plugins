@@ -1,7 +1,6 @@
 import { createSanityIcon } from "@repo/lib/icons";
 import { defineField, defineType } from "sanity";
 
-import { defaultDocumentTitle } from "@/config/defaults";
 import { BookOpenTextIcon } from "@/icons/book-open-text";
 import type { SanityHandbookBlockDefinition } from "@/plugin";
 import { createGuideContentField } from "@/schemas/fields/content";
@@ -22,17 +21,10 @@ export function createGuideType(customBlocks: SanityHandbookBlockDefinition[] = 
     description: "Handbook page written in rich text.",
     icon: createSanityIcon(BookOpenTextIcon),
     preview: {
+      // The Studio shows its own "Untitled" when there's no title.
       select: {
         title: "title",
-        description: "description",
-      },
-      prepare(selection: { title?: string; description?: string }) {
-        const { title, description } = selection;
-
-        return {
-          title: title ?? defaultDocumentTitle,
-          subtitle: description,
-        };
+        subtitle: "description",
       },
     },
     fields: [

@@ -58,18 +58,17 @@ export const handbookType = defineType({
               guide0: "guides.0.title",
               guide1: "guides.1.title",
               guide2: "guides.2.title",
+              guide3: "guides.3.title",
             },
-            prepare(selection: { title?: string; guide0?: string; guide1?: string; guide2?: string }) {
-              const { title, guide0, guide1, guide2 } = selection;
+            prepare(selection: { title?: string; guide0?: string; guide1?: string; guide2?: string; guide3?: string }) {
+              const { title, guide0, guide1, guide2, guide3 } = selection;
 
-              const all = [guide0, guide1, guide2].filter((guide): guide is string => isDefined(guide));
-              const shown = all.slice(0, 2);
-              const hasMore = isDefined(guide2);
+              const shown = [guide0, guide1, guide2].filter((guide): guide is string => isDefined(guide));
 
               function formatSubtitle() {
                 if (!isDefined(shown)) return "No guides selected";
-                if (hasMore) return `${shown.join(", ")}, and others`;
-                return shown.join(" and ");
+                if (isDefined(guide3)) return `${shown.slice(0, 2).join(", ")}, and others`;
+                return new Intl.ListFormat("en-US").format(shown);
               }
 
               return {
