@@ -1,5 +1,7 @@
 import { isDefined } from "@repo/lib/utils";
 
+import type { ColorChannels } from "@/lib/srgb";
+
 /** Matches an OKLCH color, with lightness as a fraction or a percentage. */
 const oklchPattern =
   /^oklch\(\s*(?<lightness>\d*\.?\d+)(?<percent>%?)\s+(?<chroma>\d*\.?\d+)\s+(?<hue>\d*\.?\d+)\s*\)$/u;
@@ -11,7 +13,7 @@ const oklchPattern =
  * @param value - The OKLCH color.
  * @returns The red, green, and blue channels, or undefined when the color is malformed.
  */
-export function parseOklch(value: string) {
+export function parseOklch(value: string): ColorChannels | undefined {
   const { lightness: digits, percent, chroma, hue } = oklchPattern.exec(value.trim())?.groups ?? {};
   if (!isDefined(digits) || !isDefined(chroma) || !isDefined(hue)) return undefined;
 
@@ -36,12 +38,9 @@ export function parseOklch(value: string) {
  * Formats linear RGB channels as an OKLCH color.
  *
  * @param channels - The red, green, and blue channels.
- * @returns The OKLCH color, or undefined when a channel is missing.
+ * @returns The OKLCH color.
  */
-export function formatOklch(channels: number[]) {
-  const [red, green, blue] = channels;
-  if (!isDefined(red) || !isDefined(green) || !isDefined(blue)) return undefined;
-
+export function formatOklch([red, green, blue]: ColorChannels) {
   const long = Math.cbrt(0.4122214708 * red + 0.5363325363 * green + 0.0514459929 * blue);
   const medium = Math.cbrt(0.2119034982 * red + 0.6806995451 * green + 0.1073969566 * blue);
   const short = Math.cbrt(0.0883024619 * red + 0.2817188376 * green + 0.6299787005 * blue);

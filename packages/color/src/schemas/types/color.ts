@@ -16,19 +16,6 @@ import type { SanityColor } from "@/types";
 import { colorTypeName } from "@/types";
 
 /**
- * Reads a color string from the value a validation rule receives.
- *
- * @param value - The stored object being validated.
- * @param field - The field to read.
- * @returns The color, or undefined when it isn't a string.
- */
-function readColor(value: Record<string, unknown> | undefined, field: string) {
-  const color = value?.[field];
-
-  return typeof color === "string" ? color : undefined;
-}
-
-/**
  * Creates a contrast validator for a color field. Pairings unreadable at any size are errors, and
  * pairings readable only at large sizes are warnings.
  *
@@ -38,20 +25,14 @@ function readColor(value: Record<string, unknown> | undefined, field: string) {
  * @returns The validator.
  */
 function createColorValidator(palette: SanityColorPalette, config: SanityColorConfig, severity: "error" | "warning") {
-  return (value: Record<string, unknown> | undefined, context: ValidationContext) => {
+  return (value: Partial<SanityColor> | undefined, context: ValidationContext) => {
     const schemaType: ColorSchemaType | undefined = isObjectSchemaType(context.type) ? context.type : undefined;
 
     const { standard } = resolveColorOptions(schemaType?.options, config);
     if (standard === "off") return true;
 
-    const { ratio } = resolveColor(
-      {
-        _type: colorTypeName,
-        background: readColor(value, "background" satisfies keyof SanityColor),
-        text: readColor(value, "text" satisfies keyof SanityColor),
-      },
-      palette,
-    );
+    // The whole value, so image colors are measured from their stored hex, as the field's preview is.
+    const { ratio } = resolveColor({ ...value, _type: colorTypeName }, palette);
 
     if (!isDefined(ratio)) return true;
 

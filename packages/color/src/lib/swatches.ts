@@ -4,9 +4,6 @@ import { stegaClean } from "@sanity/client/stega";
 import type { AnyString, SanityColorSwatch, SanityColorSwatchName, SanityImagePalette } from "@/types";
 import { colorSwatchNames } from "@/types";
 
-/** Matches a color taken from an image and captures the swatch name. */
-const swatchPattern = /^image:(?<swatch>[a-zA-Z]+)$/u;
-
 /**
  * Reads an image swatch color, removing stega characters first. The `image:` prefix keeps swatches
  * apart from palette colors with the same name.
@@ -16,11 +13,8 @@ const swatchPattern = /^image:(?<swatch>[a-zA-Z]+)$/u;
  */
 export function resolveColorSwatch(value: SanityColorSwatch | AnyString | undefined) {
   const cleaned = stegaClean(value);
-  if (!isDefined(cleaned)) return undefined;
 
-  const { swatch } = swatchPattern.exec(cleaned)?.groups ?? {};
-
-  return colorSwatchNames.find((name) => name === swatch);
+  return colorSwatchNames.find((name) => cleaned === createColorSwatch(name));
 }
 
 /**

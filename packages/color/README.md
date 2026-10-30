@@ -445,7 +445,7 @@ A string that is not a color in any of the three forms returns `undefined`.
 
 #### Measuring Contrast
 
-`getContrastRatio` measures the WCAG contrast ratio between two colors, in whichever form each is written, and returns it rounded to two decimal places. It returns `undefined` when either color cannot be read.
+`getContrastRatio` measures the WCAG contrast ratio between two colors, in whichever form each is written, and returns it rounded down to two decimal places, so a pairing just short of a threshold never reaches it. It returns `undefined` when either color cannot be read.
 
 ```typescript
 import { getContrastRatio } from "@driftime/sanity-plugin-color/render";

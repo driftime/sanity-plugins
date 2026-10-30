@@ -8,7 +8,7 @@ const specimenSize = 32;
 export type PreviewProps = Omit<ComponentProps<typeof Card>, "children"> & {
   background: string | undefined;
   text: string | undefined;
-  children: string | undefined;
+  children?: string;
 };
 
 export function Preview({ background, text, children, ...props }: PreviewProps) {

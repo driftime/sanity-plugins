@@ -1,5 +1,8 @@
 import { isDefined } from "@repo/lib/utils";
 
+/** Red, green, and blue channels in linear light. */
+export type ColorChannels = [number, number, number];
+
 /** Matches a three- or six-digit hex color, with or without a leading hash. */
 const hexPattern = /^#?(?<digits>[\da-f]{3}|[\da-f]{6})$/iu;
 
@@ -32,7 +35,7 @@ function toGammaChannel(channel: number) {
  * @param channels - The red, green, and blue channels.
  * @returns Each channel from 0 to 255.
  */
-function toDisplayChannels(channels: number[]) {
+function toDisplayChannels(channels: ColorChannels) {
   return channels.map((channel) => Math.round(Math.min(Math.max(toGammaChannel(channel), 0), 1) * 255));
 }
 
@@ -42,13 +45,23 @@ function toDisplayChannels(channels: number[]) {
  * @param value - A three- or six-digit hex color, with or without a leading hash.
  * @returns The red, green, and blue channels, or undefined when the color is malformed.
  */
-export function parseHex(value: string) {
+export function parseHex(value: string): ColorChannels | undefined {
   const { digits } = hexPattern.exec(value.trim())?.groups ?? {};
   if (!isDefined(digits)) return undefined;
 
   const expanded = digits.length === 3 ? digits.replaceAll(/(?<digit>[\da-f])/giu, "$<digit>$<digit>") : digits;
 
-  return [0, 2, 4].map((offset) => toLinearChannel(Number.parseInt(expanded.slice(offset, offset + 2), 16) / 255));
+  /**
+   * Reads one two-digit channel.
+   *
+   * @param offset - Where the channel starts.
+   * @returns The linear channel.
+   */
+  function readChannel(offset: number) {
+    return toLinearChannel(Number.parseInt(expanded.slice(offset, offset + 2), 16) / 255);
+  }
+
+  return [readChannel(0), readChannel(2), readChannel(4)];
 }
 
 /**
@@ -57,14 +70,16 @@ export function parseHex(value: string) {
  * @param value - An RGB color, space- or comma-separated.
  * @returns The red, green, and blue channels, or undefined when the color is malformed.
  */
-export function parseRgb(value: string) {
+export function parseRgb(value: string): ColorChannels | undefined {
   const { red, green, blue } = rgbPattern.exec(value.trim())?.groups ?? {};
   if (!isDefined(red) || !isDefined(green) || !isDefined(blue)) return undefined;
 
-  const channels = [red, green, blue].map(Number);
-  if (channels.some((channel) => channel > 255)) return undefined;
+  const display: ColorChannels = [Number(red), Number(green), Number(blue)];
+  if (display.some((channel) => channel > 255)) return undefined;
 
-  return channels.map((channel) => toLinearChannel(channel / 255));
+  const [displayRed, displayGreen, displayBlue] = display;
+
+  return [toLinearChannel(displayRed / 255), toLinearChannel(displayGreen / 255), toLinearChannel(displayBlue / 255)];
 }
 
 /**
@@ -73,7 +88,7 @@ export function parseRgb(value: string) {
  * @param channels - The red, green, and blue channels.
  * @returns The six-digit hex color.
  */
-export function formatHex(channels: number[]) {
+export function formatHex(channels: ColorChannels) {
   return `#${toDisplayChannels(channels)
     .map((channel) => channel.toString(16).padStart(2, "0"))
     .join("")}`;
@@ -85,7 +100,7 @@ export function formatHex(channels: number[]) {
  * @param channels - The red, green, and blue channels.
  * @returns The RGB color.
  */
-export function formatRgb(channels: number[]) {
+export function formatRgb(channels: ColorChannels) {
   return `rgb(${toDisplayChannels(channels).join(" ")})`;
 }
 
@@ -93,11 +108,8 @@ export function formatRgb(channels: number[]) {
  * Calculates a color's relative luminance, which contrast is measured from.
  *
  * @param channels - The red, green, and blue channels.
- * @returns The relative luminance, or undefined when a channel is missing.
+ * @returns The relative luminance.
  */
-export function getLuminance(channels: number[]) {
-  const [red, green, blue] = channels;
-  if (!isDefined(red) || !isDefined(green) || !isDefined(blue)) return undefined;
-
+export function getLuminance([red, green, blue]: ColorChannels) {
   return 0.2126 * red + 0.7152 * green + 0.0722 * blue;
 }

@@ -24,7 +24,26 @@ export type SanityColorStandard = "off" | keyof typeof contrastStandards;
 export type SanityColorVerdict = "pass" | "large" | "fail";
 
 /**
- * Measures the WCAG contrast ratio between two colors, in any supported format.
+ * Measures the exact WCAG contrast ratio between two colors, in any supported format.
+ *
+ * @param first - A color as hex, RGB, or OKLCH.
+ * @param second - The other color.
+ * @returns The ratio, or undefined when either color can't be read.
+ */
+function measureContrast(first: string | undefined, second: string | undefined) {
+  const firstChannels = parseChannels(first);
+  const secondChannels = parseChannels(second);
+  if (!isDefined(firstChannels) || !isDefined(secondChannels)) return undefined;
+
+  const firstLuminance = getLuminance(firstChannels);
+  const secondLuminance = getLuminance(secondChannels);
+
+  return (Math.max(firstLuminance, secondLuminance) + 0.05) / (Math.min(firstLuminance, secondLuminance) + 0.05);
+}
+
+/**
+ * Measures the WCAG contrast ratio between two colors, in any supported format, rounded down to two decimal places
+ * so a pairing just short of a threshold is never reported as reaching it.
  *
  * @param first - A color as hex, RGB, or OKLCH.
  * @param second - The other color.
@@ -32,18 +51,9 @@ export type SanityColorVerdict = "pass" | "large" | "fail";
  * @public
  */
 export function getContrastRatio(first: string | undefined, second: string | undefined) {
-  const firstChannels = parseChannels(first);
-  const secondChannels = parseChannels(second);
-  if (!isDefined(firstChannels) || !isDefined(secondChannels)) return undefined;
+  const ratio = measureContrast(first, second);
 
-  const firstLuminance = getLuminance(firstChannels);
-  const secondLuminance = getLuminance(secondChannels);
-  if (!isDefined(firstLuminance) || !isDefined(secondLuminance)) return undefined;
-
-  const lighter = Math.max(firstLuminance, secondLuminance);
-  const darker = Math.min(firstLuminance, secondLuminance);
-
-  return Number(((lighter + 0.05) / (darker + 0.05)).toFixed(2));
+  return isDefined(ratio) ? Math.floor(ratio * 100) / 100 : undefined;
 }
 
 /**
@@ -54,8 +64,8 @@ export function getContrastRatio(first: string | undefined, second: string | und
  * @returns Black or white, in every format.
  */
 export function getBestContrastColor(value: string | undefined) {
-  const onWhite = getContrastRatio(value, "#ffffff") ?? 0;
-  const onBlack = getContrastRatio(value, "#000000") ?? 0;
+  const onWhite = measureContrast(value, "#ffffff") ?? 0;
+  const onBlack = measureContrast(value, "#000000") ?? 0;
 
   return parseColor(onWhite >= onBlack ? "#ffffff" : "#000000");
 }

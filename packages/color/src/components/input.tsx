@@ -65,10 +65,10 @@ export function createInput(palette: SanityColorPalette, config: SanityColorConf
     }, [id, wantsImage, imageField]);
 
     useEffect(() => {
-      if (!isDefined(drifted)) return;
+      if (readOnly === true || !isDefined(drifted)) return;
 
       onChange(drifted);
-    }, [drifted, onChange]);
+    }, [drifted, readOnly, onChange]);
 
     function handleSelect(field: "background" | "text", selected: string | undefined, swatch?: SanityColorSwatchName) {
       const hexField = field === "background" ? "backgroundHex" : "textHex";
@@ -88,7 +88,7 @@ export function createInput(palette: SanityColorPalette, config: SanityColorConf
 
     return (
       <Stack gap={2}>
-        {pickers.length === 0 && (
+        {!isDefined(pickers) && (
           <Card padding={3} radius={2} tone="caution">
             <Text size={1}>This field has no color pickers. Add at least one to its pickers option.</Text>
           </Card>
@@ -131,9 +131,7 @@ export function createInput(palette: SanityColorPalette, config: SanityColorConf
             />
           )}
           {!isDefined(preview.text) && isDefined(resolved.background) && (
-            <Preview background={resolved.background.hex} text={resolved.text?.hex}>
-              {undefined}
-            </Preview>
+            <Preview background={resolved.background.hex} text={resolved.text?.hex} />
           )}
           {isDefined(value) && (
             <Button

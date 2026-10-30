@@ -61,9 +61,11 @@ export function Picker({
   const selected = resolved?.hex;
   const isCustom = isDefined(resolved) && !isDefined(resolved.name) && !isDefined(resolved.swatch);
 
-  const offered = (sources.includes("palette") ? Object.entries(palette) : [])
-    .filter(([name, entry]) => entry.hidden !== true && (!isDefined(colors) || colors.includes(name)))
-    .map(([name, entry]) => ({ name, entry, color: parseColor(entry.value)?.hex }));
+  const offered = (sources.includes("palette") ? (colors ?? Object.keys(palette)) : []).flatMap((name) => {
+    const entry = palette[name];
+
+    return isDefined(entry) && entry.hidden !== true ? [{ name, entry, color: parseColor(entry.value)?.hex }] : [];
+  });
 
   const allowCustom = sources.includes("custom");
   const swatches = sources.includes("image") ? getAvailableSwatches(imagePalette, allowedSwatches) : [];
@@ -95,8 +97,8 @@ export function Picker({
                 onSelect(undefined);
               }}
             />
-            {offered.length > 0 && <MenuDivider />}
-            {offered.length > 0 && <Heading>Palette</Heading>}
+            {isDefined(offered) && <MenuDivider />}
+            {isDefined(offered) && <Heading>Palette</Heading>}
             {offered.map(({ name, entry, color }) => (
               <MenuItem
                 key={name}
@@ -108,8 +110,8 @@ export function Picker({
                 }}
               />
             ))}
-            {swatches.length > 0 && <MenuDivider />}
-            {swatches.length > 0 && <Heading>Image palette</Heading>}
+            {isDefined(swatches) && <MenuDivider />}
+            {isDefined(swatches) && <Heading>Image palette</Heading>}
             {swatches.map(({ name, background }) => (
               <MenuItem
                 key={name}

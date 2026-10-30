@@ -43,8 +43,5 @@ export function parseColor(value: string | undefined): SanityColorFormats | unde
   const channels = parseChannels(value);
   if (!isDefined(channels)) return undefined;
 
-  const oklch = formatOklch(channels);
-  if (!isDefined(oklch)) return undefined;
-
-  return { hex: formatHex(channels), rgb: formatRgb(channels), oklch };
+  return { hex: formatHex(channels), rgb: formatRgb(channels), oklch: formatOklch(channels) };
 }
