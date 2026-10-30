@@ -136,7 +136,7 @@
 
 When the user says they're ready to release, Claude walks them through the same steps every time. The user runs the commands that publish or need their npm account, and Claude does everything else. At each of the user's steps, Claude gives the exact commands and waits for the user to say they're done before going on.
 
-**Record.** Every change that reaches a published package gets a changeset in `.changeset/` as part of the work, with the packages, the bump, and one consumer-facing line in American English, in the past tense. Before 1.0, a breaking change bumps the minor version and anything else bumps the patch.
+**Record.** Every change that reaches a published package gets a changeset in `.changeset/` as part of the work, with the packages, the bump, and one consumer-facing line in American English, in the past tense. Before 1.0, a breaking change bumps the minor version and anything else bumps the patch. Each break goes beneath that line as its own sub-bullet, starting "Breaking:", saying what changed and what a consumer needs to do about it.
 
 **Release.** The steps alternate between the user and Claude:
 
