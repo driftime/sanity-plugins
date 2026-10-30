@@ -14,7 +14,7 @@ import { useIconTooltip } from "@/hooks/use-icon-tooltip";
 import { useRecentIcons } from "@/hooks/use-recent-icons";
 import { getCenteredScrollTop, getNextIndex, getRevealedScrollTop, getVisibleRows } from "@/lib/grid";
 import type { LibraryIcon } from "@/lib/library";
-import { normalizeTerms, selectIcons } from "@/lib/library";
+import { normalizeTerms, resolveIconStyle, selectIcons } from "@/lib/library";
 import { getIconSetKey } from "@/lib/registry";
 
 export type PickerProps = Omit<
@@ -32,7 +32,9 @@ export function Picker({ library: libraryName, iconStyle, allowed, selected, onS
   const result = useIconLibrary(libraryName, iconStyle);
   const library = result?.icons;
   const icons = selectIcons(library ?? [], allowed);
-  const { recent, remember, forget } = useRecentIcons(getIconSetKey(libraryName ?? "", iconStyle ?? "default"));
+  const { recent, remember, forget } = useRecentIcons(
+    getIconSetKey(libraryName ?? "", resolveIconStyle(libraryName, iconStyle) ?? ""),
+  );
 
   const [search, setSearch] = useState("");
   const [scrollRow, setScrollRow] = useState(0);

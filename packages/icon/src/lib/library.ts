@@ -140,6 +140,17 @@ function describeMissingLibrary(
 }
 
 /**
+ * Resolves the style a library is loaded in, falling back to its first style.
+ *
+ * @param library - Identifier of the library.
+ * @param style - Identifier of the style, or undefined for the library's default.
+ * @returns The style, or undefined when neither is known.
+ */
+export function resolveIconStyle(library: string | undefined, style: string | undefined) {
+  return style ?? (isDefined(library) ? iconRegistry.libraries[library]?.styles[0] : undefined);
+}
+
+/**
  * Loads one library style from the sets the build step converted.
  *
  * @param library - Identifier of the library, or undefined when none is set.
@@ -180,7 +191,7 @@ async function readLibrary(library: string | undefined, style: string | undefine
     return { problem: describeMissingLibrary(label, packageName, isDefined(packagePrefix), listed, sitePackage) };
   }
 
-  const resolvedStyle = style ?? styles[0] ?? "";
+  const resolvedStyle = resolveIconStyle(library, style) ?? "";
   const loader = iconRegistry.sets[getIconSetKey(library, resolvedStyle)];
   if (!isDefined(loader)) {
     return {

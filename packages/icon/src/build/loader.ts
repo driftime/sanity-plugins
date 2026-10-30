@@ -9,6 +9,7 @@ import { listPluginFiles } from "@/build/packages";
 import { createRegistryModule } from "@/build/registry";
 import { describeReport, detectLibraries, listRegistryDependencies, loadIconSet } from "@/build/sets";
 import { logger } from "@/config/defaults";
+import { getIconSetKey } from "@/lib/registry";
 
 /**
  * The parts of a webpack or Turbopack loader's context the build step uses.
@@ -104,7 +105,7 @@ async function generateRegistryOnce(resourcePath: string, options: unknown) {
 
     for (const icon of set.icons) libraryNames.add(icon.name);
     names.set(library, libraryNames);
-    files.set(`${library}/${style}`, file);
+    files.set(getIconSetKey(library, style), file);
   }
 
   await writeIconNames(new Map([...names].filter(([, libraryNames]) => libraryNames.size > 0)));

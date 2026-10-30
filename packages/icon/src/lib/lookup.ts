@@ -1,6 +1,5 @@
 import { isDefined } from "@repo/lib/utils";
 
-import { requestLibrary } from "@/lib/library";
 import { serializeIconDrawing } from "@/lib/nodes";
 import { iconTypeName } from "@/types";
 import type { IconLibraryId, SanityIcon, SanityIconName, SanityIconStyle } from "@/types";
@@ -30,6 +29,8 @@ export type SanityIconLookup = {
  * @public
  */
 export async function getIcon({ library, style, name }: SanityIconLookup): Promise<SanityIcon | undefined> {
+  // Imported here, so a site that only draws icons never downloads the library loader and the set registry.
+  const { requestLibrary } = await import("@/lib/library");
   const { icons } = await requestLibrary(library, style);
   const icon = icons?.find((candidate) => candidate.name === name);
   if (!isDefined(icon)) return undefined;

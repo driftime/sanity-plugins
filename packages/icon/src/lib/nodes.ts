@@ -74,6 +74,9 @@ const iconElements: ReadonlySet<string> = new Set([
 /** Attributes that point at another element by URL, which must point inside the drawing. */
 const linkAttributes = new Set(["href", "xlinkHref"]);
 
+/** Props React treats specially rather than passing to the element, where a stored string would break rendering. */
+const reactProps = new Set(["children", "dangerouslySetInnerHTML", "key", "ref"]);
+
 /** A reference to another element in an attribute value, such as `url(#fade)`. */
 const urlPattern = /url\((?<reference>[^)]*)\)/gu;
 
@@ -119,6 +122,7 @@ function findAttributeProblem(attributes: Record<string, string>) {
   for (const [name, value] of Object.entries(attributes)) {
     if (/^on/iu.test(name)) return `has an event handler (\`${name}\`)`;
     if (!/^[a-zA-Z][a-zA-Z0-9]*$/u.test(name)) return `has an unknown attribute (\`${name}\`)`;
+    if (reactProps.has(name)) return `has an attribute React reserves (\`${name}\`)`;
     if (/javascript:/iu.test(value)) return "runs a script";
 
     if (linkAttributes.has(name) && !value.startsWith("#")) return "links outside the icon";
