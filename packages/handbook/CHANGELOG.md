@@ -1,5 +1,13 @@
 # @driftime/sanity-plugin-handbook
 
+## 0.5.0
+
+### Minor Changes
+
+- Showed only published Handbook content, updated it at most once a second instead of on every keystroke, kept the documentation of fields that use a named type, and stopped a group with no guides from breaking the tool.
+
+  - Breaking: `groups` on `SanityHandbook` and `guides` on `SanityHandbookGuideGroup` are now optional, since the Studio doesn't require them. Handle them being undefined where a site reads them.
+
 ## 0.4.1
 
 ### Patch Changes

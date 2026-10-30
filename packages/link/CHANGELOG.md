@@ -1,5 +1,17 @@
 # @driftime/sanity-plugin-link
 
+## 0.3.0
+
+### Minor Changes
+
+- Simplified `resolveLink`, added `resolveActivePath` so navigation can mark the current page without loading the resolver, and limited `linkFragment` to the file fields a link uses.
+
+  - Breaking: `resolveLink` takes the stored link, route, or `href` itself rather than an object with `link`, `route`, or `href`. Call `resolveLink(link)` instead of `resolveLink({ link })`.
+  - Breaking: `resolveLink` returns the resolved link's `href`, `label`, `download`, `isExternal`, `opensNewTab`, and `hasAnchor` directly, or `undefined` when the link leads nowhere, rather than inside `resolvedLink`. Read them from the result itself.
+  - Breaking: `resolveLink` no longer takes `pathname` or returns `isActivePath` and `containsActivePath`. Call `resolveActivePath(href, pathname)` instead.
+  - Breaking: `defineLinkConfig` no longer returns `routes`. Use the routes passed to it.
+  - Breaking: `SanityResolveLinkProps` and `SanityLinkState` were removed. Use `SanityLinkInput` and `SanityResolvedLink`.
+
 ## 0.2.1
 
 ### Patch Changes

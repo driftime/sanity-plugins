@@ -1,5 +1,11 @@
 # @driftime/sanity-plugin-color
 
+## 0.1.3
+
+### Patch Changes
+
+- Measured image colors when validating contrast, rounded ratios down so a pairing just short of a threshold no longer passes it, listed palette colors in the order `colors` gives, and stopped updating image colors on read-only fields.
+
 ## 0.1.2
 
 ### Patch Changes

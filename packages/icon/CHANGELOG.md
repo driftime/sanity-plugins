@@ -1,5 +1,11 @@
 # @driftime/sanity-plugin-icon
 
+## 0.5.1
+
+### Patch Changes
+
+- Stopped `Icon` from bundling the library loader into a site's browser code, rejected stored icons with React's reserved props instead of crashing the page, and kept recent icons under the library's default style when a field names none.
+
 ## 0.5.0
 
 ### Minor Changes
