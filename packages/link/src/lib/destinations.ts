@@ -1,6 +1,7 @@
 import { convertCase, isDefined } from "@repo/lib/utils";
 import { stegaClean } from "@sanity/client/stega";
 
+import { placeholderOrigin } from "@/config/defaults";
 import type { SanityLinkSearchParam } from "@/types";
 
 /**
@@ -68,17 +69,14 @@ export function appendDestination(
   const hash = stegaClean(anchor);
   if (!isDefined(params) && !isDefined(hash)) return href;
 
-  // Placeholder origin, so a relative address can be parsed and then rebuilt as relative.
-  const placeholder = "http://append.invalid";
-
   try {
-    const url = new URL(href, placeholder);
+    const url = new URL(href, placeholderOrigin);
 
     // An author's parameter overrides the route's parameter of the same name.
     for (const [key, value] of Object.entries(params ?? {})) url.searchParams.set(key, value);
     if (isDefined(hash)) url.hash = convertCase(hash, "kebab");
 
-    return url.origin === placeholder ? url.pathname + url.search + url.hash : url.href;
+    return url.origin === placeholderOrigin ? url.pathname + url.search + url.hash : url.href;
   } catch {
     return href;
   }

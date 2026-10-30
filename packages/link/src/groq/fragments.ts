@@ -15,6 +15,6 @@ export function createLinkFragment(routeParamsFragment: string, titleField: stri
 
   return [
     `type == "${"page" satisfies SanityLinkDestination}" => { ..., reference-> { ${reference} } }`,
-    `type == "${"file" satisfies SanityLinkDestination}" => { ..., file { ..., asset-> } }`,
+    `type == "${"file" satisfies SanityLinkDestination}" => { ..., file { ..., asset-> { _id, _type, url, originalFilename } } }`,
   ].join(", ");
 }

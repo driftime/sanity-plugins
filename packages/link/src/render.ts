@@ -1,14 +1,14 @@
 export { defineLinkConfig } from "@/lib/links";
 export { defineLinkRoutes } from "@/lib/routes";
+export { resolveActivePath } from "@/lib/urls";
 
 export type {
   SanityLinkResolvers,
   SanityLinkResolverConfig,
   SanityLinkTitleConfig,
   SanityResolvedLink,
-  SanityLinkState,
   SanityLinkResolution,
-  SanityResolveLinkProps,
+  SanityLinkInput,
 } from "@/lib/links";
 export type {
   SanityLinkRouteDefinition,

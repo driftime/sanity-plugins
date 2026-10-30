@@ -1,4 +1,3 @@
-import { isDevelopment } from "@repo/lib/environment";
 import { isDefined, readPath } from "@repo/lib/utils";
 import { stegaClean } from "@sanity/client/stega";
 
@@ -8,9 +7,9 @@ import { appendDestination, composeAnchorHref, composeEmailHref, composePhoneHre
 import { isExpandedReference } from "@/lib/references";
 import { createRouteResolver } from "@/lib/routes";
 import type { SanityCheckedLinkRoutes, SanityLinkRouteInput, SanityLinkRoutes } from "@/lib/routes";
-import { checkContainsActivePath, checkIsActivePath, createUrl, resolveRelativeHref } from "@/lib/urls";
+import { createUrl, resolveRelativeHref } from "@/lib/urls";
 import type { SanityLink, SanityLinkDestination, SanityLinkDocument } from "@/types";
-import { linkDestinations } from "@/types";
+import { linkDestinations, linkMarkTypeName, linkTypeName } from "@/types";
 
 /**
  * Functions that adjust a resolved link, one per kind of destination. Each receives the address the plugin
@@ -78,37 +77,22 @@ export interface SanityLinkTitleConfig<TDocument extends SanityLinkDocument = Sa
  */
 export interface SanityResolvedLink {
   /** Address the link points to. */
-  href?: string;
+  href: string;
   /** Link text, written by the author or taken from the destination. */
   label?: string;
   /** Whether the link downloads a file instead of opening a page. */
-  download?: boolean;
-}
-
-/**
- * A resolved link and its navigation state.
- *
- * @public
- */
-export interface SanityLinkState {
-  /** The resolved link, or undefined when it leads nowhere. */
-  resolvedLink: SanityResolvedLink | undefined;
+  download: boolean;
   /** Whether the destination is on another site. */
   isExternal: boolean;
   /** Whether the link should open in a new tab. */
   opensNewTab: boolean;
   /** Whether the destination is a location within a page. */
   hasAnchor: boolean;
-  /** Whether the destination is the current page or one of its parent paths. */
-  containsActivePath: boolean;
-  /** Whether the destination is exactly the current page. */
-  isActivePath: boolean;
 }
 
 /**
- * What resolving a link returns: a promise when a resolver is declared to return one, and the navigation
- * state otherwise. A resolver that may return either counts as synchronous, since its declaration
- * doesn't say.
+ * What resolving a link returns: a promise when a resolver is declared to return one, and the resolved link
+ * otherwise. A resolver that may return either counts as synchronous, since its declaration doesn't say.
  *
  * @public
  */
@@ -121,49 +105,32 @@ export type SanityLinkResolution<TResolvers> = [
       : never;
   }[keyof TResolvers],
 ] extends [never]
-  ? SanityLinkState
-  : Promise<SanityLinkState>;
+  ? SanityResolvedLink | undefined
+  : Promise<SanityResolvedLink | undefined>;
 
 /**
- * The link to resolve, taken from the first source given, and the current page.
+ * What a link can be resolved from: a stored link, a route declared in code for a link no author wrote, or an
+ * address to use as it is.
  *
  * @public
  */
-export interface SanityResolveLinkProps<
+export type SanityLinkInput<
   TRoutes extends SanityLinkRoutes = SanityLinkRoutes,
   TDocument extends SanityLinkDocument = SanityLinkDocument,
-> {
-  /** Stored link. */
-  link?: SanityLink<TDocument> | null | undefined;
-  /** Route declared in code, for a link no author wrote. */
-  route?: SanityLinkRouteInput<TRoutes> | null | undefined;
-  /** Address to use as it is. */
-  href?: string | null | undefined;
-  /** Path of the current page, needed for the navigation state. Reading it without this throws in development. */
-  pathname?: string;
+> = SanityLink<TDocument> | SanityLinkRouteInput<TRoutes> | string | null | undefined;
+
+/** The parts of a link built from its destination, before its address is checked. */
+interface ComposedLink {
+  /** Address the link points to, or undefined when the destination has none. */
+  href?: string;
+  /** Link text. */
+  label?: string;
+  /** Whether the link downloads a file. */
+  download?: boolean;
 }
 
 /** A resolver read from the table by key, which loses the link type it was declared for. */
 type UncorrelatedResolver = (href: string, link: never) => unknown;
-
-/**
- * Reads a navigation state from the current path. Without a path it throws in development, since every
- * link would otherwise appear inactive, and returns false in production so a page never breaks.
- *
- * @param pathname - The current path.
- * @param state - Name of the state, for the error message.
- * @param check - Reads the state from the path.
- * @returns Whether the state holds.
- * @throws In development, when there's no pathname.
- */
-function readActiveState(pathname: string | undefined, state: string, check: (pathname: string) => boolean) {
-  if (isDefined(pathname)) return check(pathname);
-  if (isDevelopment) {
-    throw new Error(logger.format(`Pass \`pathname\` to \`resolveLink\` to read \`${state}\`.`));
-  }
-
-  return false;
-}
 
 /**
  * Creates a title reader for a field path, used when a site sets a field but no resolver.
@@ -201,75 +168,62 @@ function isAsyncResolver(resolver: UncorrelatedResolver | undefined) {
 }
 
 /**
- * Reads a stored link's destination, removing stega characters first so links resolve the same way in
- * Presentation mode.
+ * Checks whether a link source is a stored link rather than a route declared in code.
  *
- * @param link - The stored link.
- * @returns The destination, or undefined when it's missing or unknown.
+ * @param input - The stored link or route.
+ * @returns True if the source is a stored link.
  */
-function readDestination(link: SanityLink) {
-  const stored = stegaClean(link.type);
-  if (!isDefined(stored)) return undefined;
+function isStoredLink<TDocument extends SanityLinkDocument>(
+  input: SanityLink<TDocument> | { _type: string },
+): input is SanityLink<TDocument> {
+  const type: string = stegaClean(input._type);
 
-  const destination = linkDestinations.find((candidate) => candidate === stored);
-  if (!isDefined(destination)) {
-    logger.error(`A link has the unknown destination "${stored}", so it resolves to nothing.`);
-  }
-
-  return destination;
+  return type === linkTypeName || type === linkMarkTypeName;
 }
 
 /**
- * Checks whether a stored link points at a destination, narrowing it to that destination's fields. It
- * removes stega characters first, so it works in Presentation mode.
+ * Removes stega characters from a stored link's destination, so links resolve the same way in Presentation mode.
  *
  * @param link - The stored link.
- * @param destination - The destination.
- * @returns True if the link points at that destination.
+ * @returns The link with its destination cleaned.
  */
-function pointsAt<TDocument extends SanityLinkDocument, TDestination extends SanityLinkDestination>(
-  link: SanityLink<TDocument>,
-  destination: TDestination,
-): link is Extract<SanityLink<TDocument>, { type: TDestination }> {
-  return stegaClean(link.type) === destination;
+function cleanDestination<TLink extends SanityLink>(link: TLink): TLink {
+  return { ...link, type: stegaClean(link.type) };
+}
+
+/**
+ * Checks that a stored link's destination is one the plugin knows, logging an error when it isn't.
+ *
+ * @param link - The stored link, with its destination cleaned.
+ * @returns Whether the destination is known.
+ */
+function hasKnownDestination(link: SanityLink) {
+  const isKnown = linkDestinations.includes(link.type);
+  if (!isKnown) logger.error(`A link has the unknown destination "${link.type}", so it resolves to nothing.`);
+
+  return isKnown;
 }
 
 /**
  * Adds the author's anchor and parameters to a page link's address, after any resolver has run.
  *
- * @param link - The stored link.
- * @param resolvedLink - The resolved link.
- * @returns The resolved link with the additions, or undefined when it leads nowhere.
+ * @param link - The stored link, with its destination cleaned.
+ * @param composed - The link's parts.
+ * @returns The parts with the additions, or undefined when the link leads nowhere.
  */
-function appendAuthoredDestination(link: SanityLink, resolvedLink: SanityResolvedLink | undefined) {
-  if (!pointsAt(link, "page") || !isDefined(resolvedLink?.href)) return resolvedLink;
+function appendAuthoredDestination(link: SanityLink, composed: ComposedLink | undefined) {
+  if (link.type !== "page" || !isDefined(composed?.href)) return composed;
 
   const { anchor, searchParams } = link;
 
-  return { ...resolvedLink, href: appendDestination(resolvedLink.href, anchor, searchParams) };
-}
-
-/**
- * Creates the navigation state for a link that leads nowhere.
- *
- * @returns The empty navigation state.
- */
-function createEmptyLinkState(): SanityLinkState {
-  return {
-    resolvedLink: undefined,
-    isExternal: false,
-    opensNewTab: false,
-    hasAnchor: false,
-    containsActivePath: false,
-    isActivePath: false,
-  };
+  return { ...composed, href: appendDestination(composed.href, anchor, searchParams) };
 }
 
 /**
  * Binds a site's routes and settings to the link resolver, so links resolve the same way everywhere.
  *
  * @param linkConfig - The site settings.
- * @returns The link and route resolvers, the route table, and the GROQ fragments they rely on.
+ * @returns The link and route resolvers, and the GROQ fragments they rely on.
  * @public
  * @throws When the base URL isn't absolute.
  */
@@ -313,125 +267,119 @@ export function defineLinkConfig<
   const linkFragment = createLinkFragment(routeParamsFragment, titleField);
 
   /**
-   * Resolves a stored link into its parts according to its destination. A page link's anchor and
-   * parameters are added later, so resolvers see the path without them.
+   * Builds a stored link's parts according to its destination. A page link's anchor and parameters are added
+   * later, so resolvers see the path without them.
    *
-   * @param link - The stored link.
-   * @returns The resolved link, or undefined when it leads nowhere.
+   * @param link - The stored link, with its destination cleaned.
+   * @returns The link's parts, or undefined when it leads nowhere.
    */
-  function composeLink(link: SanityLink<TDocument>): SanityResolvedLink | undefined {
-    if (pointsAt(link, "page")) {
-      const { reference, label } = link;
-      if (!isExpandedReference(reference)) return undefined;
+  function composeLink(link: SanityLink<TDocument>): ComposedLink | undefined {
+    switch (link.type) {
+      case "page": {
+        const { reference, label } = link;
+        if (!isExpandedReference(reference)) return undefined;
 
-      const path = resolveRoute(reference);
-      if (!isDefined(path)) return undefined;
+        const path = resolveRoute(reference);
+        if (!isDefined(path)) return undefined;
 
-      return { href: path, label: label ?? resolveTitle(reference) };
+        return { href: path, label: label ?? resolveTitle(reference) };
+      }
+      case "anchor": {
+        const { anchor, label } = link;
+
+        return { href: composeAnchorHref(anchor), label };
+      }
+      case "url": {
+        const { url, label } = link;
+
+        return { href: stegaClean(url), label };
+      }
+      case "email": {
+        const { email, subject, label } = link;
+
+        return { href: composeEmailHref(email, subject), label };
+      }
+      case "phone": {
+        const { phone, label } = link;
+
+        return { href: composePhoneHref(phone), label };
+      }
+      case "file": {
+        const { file, label } = link;
+        if (!isExpandedReference(file?.asset)) return undefined;
+
+        const address = stegaClean(file.asset.url);
+        const filename = stegaClean(file.asset.originalFilename);
+        const href =
+          isDefined(address) && isDefined(filename) ? `${address}?dl=${encodeURIComponent(filename)}` : address;
+
+        return { href, label, download: true };
+      }
+      default: {
+        return undefined;
+      }
     }
-
-    if (pointsAt(link, "anchor")) {
-      const { anchor, label } = link;
-
-      return { href: composeAnchorHref(anchor), label };
-    }
-
-    if (pointsAt(link, "url")) {
-      const { url, label } = link;
-      const address = stegaClean(url);
-      const relativeHref = isDefined(address) ? resolveRelativeHref(address, origin) : undefined;
-
-      // A URL pointing back at this site is treated as internal.
-      return { href: relativeHref ?? address, label };
-    }
-
-    if (pointsAt(link, "email")) {
-      const { email, subject, label } = link;
-
-      return { href: composeEmailHref(email, subject), label };
-    }
-
-    if (pointsAt(link, "phone")) {
-      const { phone, label } = link;
-
-      return { href: composePhoneHref(phone), label };
-    }
-
-    if (pointsAt(link, "file")) {
-      const { file, label } = link;
-      if (!isExpandedReference(file?.asset)) return undefined;
-
-      const address = stegaClean(file.asset.url);
-      const filename = stegaClean(file.asset.originalFilename);
-      const href =
-        isDefined(address) && isDefined(filename) ? `${address}?dl=${encodeURIComponent(filename)}` : address;
-
-      return { href, label, download: true };
-    }
-
-    return undefined;
   }
 
   /**
    * Passes an address to the resolver for the link's destination, which decides the final address.
    *
-   * @param link - The stored link.
+   * @param link - The stored link, with its destination cleaned.
    * @param href - The address the plugin built.
    * @returns The final address, undefined for a link that leads nowhere, or a promise of either.
    */
   function runResolver(link: SanityLink<TDocument>, href: string): string | undefined | Promise<string | undefined> {
-    if (pointsAt(link, "page")) {
-      return resolvers?.page?.(href, link);
+    switch (link.type) {
+      case "page": {
+        return resolvers?.page?.(href, link);
+      }
+      case "anchor": {
+        return resolvers?.anchor?.(href, link);
+      }
+      case "url": {
+        return resolvers?.url?.(href, link);
+      }
+      case "email": {
+        return resolvers?.email?.(href, link);
+      }
+      case "phone": {
+        return resolvers?.phone?.(href, link);
+      }
+      case "file": {
+        return resolvers?.file?.(href, link);
+      }
+      default: {
+        return undefined;
+      }
     }
-    if (pointsAt(link, "anchor")) {
-      return resolvers?.anchor?.(href, link);
-    }
-    if (pointsAt(link, "url")) {
-      return resolvers?.url?.(href, link);
-    }
-    if (pointsAt(link, "email")) {
-      return resolvers?.email?.(href, link);
-    }
-    if (pointsAt(link, "phone")) {
-      return resolvers?.phone?.(href, link);
-    }
-    if (pointsAt(link, "file")) {
-      return resolvers?.file?.(href, link);
-    }
-
-    return undefined;
   }
 
   /**
-   * Works out a resolved link's navigation state relative to the current page.
+   * Completes a link's parts with what rendering it needs. An address on this site becomes root-relative, so it
+   * routes client-side instead of reloading the page.
    *
-   * @param resolvedLink - The resolved link.
-   * @param pathname - The current path.
-   * @returns The resolved link and its navigation state.
+   * @param composed - The link's parts.
+   * @returns The resolved link, or undefined when it has no usable address.
    */
-  function readLinkState(resolvedLink: SanityResolvedLink | undefined, pathname: string | undefined): SanityLinkState {
-    const url = createUrl(resolvedLink?.href, origin);
+  function completeLink(composed: ComposedLink | undefined): SanityResolvedLink | undefined {
+    const { href, label, download = false } = composed ?? {};
+    const url = createUrl(href, origin);
 
-    if (!isDefined(url)) {
-      if (isDefined(resolvedLink)) logger.error("Could not resolve an address from the given link, route, or href.");
+    if (!isDefined(href) || !isDefined(url)) {
+      if (isDefined(composed)) logger.error("Could not resolve an address from the given link, route, or href.");
 
-      return createEmptyLinkState();
+      return undefined;
     }
 
     const isExternal = ["http:", "https:"].includes(url.protocol) && url.origin !== origin;
 
     return {
-      resolvedLink,
+      href: resolveRelativeHref(href, origin) ?? href,
+      label,
+      download,
       isExternal,
-      opensNewTab: isExternal && resolvedLink?.download !== true && openExternalInNewTab,
+      opensNewTab: isExternal && !download && openExternalInNewTab,
       hasAnchor: isDefined(url.hash),
-      // Getters, so reading the state without a pathname fails there instead of passing as inactive.
-      get containsActivePath() {
-        return readActiveState(pathname, "containsActivePath", (path) => checkContainsActivePath(url, path, origin));
-      },
-      get isActivePath() {
-        return readActiveState(pathname, "isActivePath", (path) => checkIsActivePath(url, path, origin));
-      },
     };
   }
 
@@ -439,63 +387,66 @@ export function defineLinkConfig<
    * Resolves a stored link, passing the built address to its destination's resolver before adding the
    * author's anchor and parameters.
    *
-   * @param link - The stored link.
-   * @param pathname - The current path.
-   * @returns The navigation state, or a promise of it when the resolver returns one.
+   * @param stored - The stored link.
+   * @returns The resolved link, or a promise of it when the resolver returns one.
    */
   function resolveStoredLink(
-    link: SanityLink<TDocument>,
-    pathname: string | undefined,
-  ): SanityLinkState | Promise<SanityLinkState> {
-    const destination = readDestination(link);
-    if (!isDefined(destination)) return createEmptyLinkState();
+    stored: SanityLink<TDocument>,
+  ): SanityResolvedLink | undefined | Promise<SanityResolvedLink | undefined> {
+    const link = cleanDestination(stored);
+    if (!hasKnownDestination(link)) return undefined;
 
     const composed = composeLink(link);
     const { href } = composed ?? {};
 
-    if (!isDefined(href) || !isDefined(declaredResolvers[destination])) {
-      return readLinkState(appendAuthoredDestination(link, composed), pathname);
+    if (!isDefined(href) || !isDefined(declaredResolvers[link.type])) {
+      return completeLink(appendAuthoredDestination(link, composed));
     }
 
     /**
      * Replaces the built address with the resolver's answer.
      *
      * @param answer - The resolver's address.
-     * @returns The navigation state.
+     * @returns The resolved link.
      */
-    function readAnsweredState(answer: string | undefined) {
-      const resolved = isDefined(answer) ? { ...composed, href: answer } : undefined;
+    function completeAnswer(answer: string | undefined) {
+      const answered = isDefined(answer) ? { ...composed, href: answer } : undefined;
 
-      return readLinkState(appendAuthoredDestination(link, resolved), pathname);
+      return completeLink(appendAuthoredDestination(link, answered));
     }
 
     const answer = runResolver(link, href);
-    if (!(answer instanceof Promise)) return readAnsweredState(answer);
+    if (!(answer instanceof Promise)) return completeAnswer(answer);
 
     isAsynchronous = true;
 
-    return answer.then((resolved) => readAnsweredState(resolved));
+    return answer.then((resolved) => completeAnswer(resolved));
   }
 
   /**
-   * Resolves a link from the first source given, returning where it leads and its navigation state on the
-   * current page.
+   * Resolves a stored link, a route declared in code, or an address into what rendering it needs.
    *
-   * @param props - The link source and the current path.
-   * @returns The resolved link and its navigation state, as a promise when any resolver returns one.
+   * @param input - The stored link, route, or address.
+   * @returns The resolved link, or undefined when it leads nowhere, as a promise when any resolver returns one.
    */
-  function resolveLink(props: SanityResolveLinkProps<TRoutes, TDocument>): SanityLinkResolution<TResolvers>;
-  function resolveLink({ link, route, href, pathname }: SanityResolveLinkProps<TRoutes, TDocument>) {
-    const state = ((): SanityLinkState | Promise<SanityLinkState> => {
-      if (!isDefined([link, route, href])) return createEmptyLinkState();
-      if (isDefined(link)) return resolveStoredLink(link, pathname);
-      if (isDefined(route)) return readLinkState({ href: resolveRoute(route) }, pathname);
+  function resolveLink(input: SanityLinkInput<TRoutes, TDocument>): SanityLinkResolution<TResolvers>;
+  function resolveLink(input: SanityLinkInput<TRoutes, TDocument>) {
+    const resolved = ((): SanityResolvedLink | undefined | Promise<SanityResolvedLink | undefined> => {
+      if (!isDefined(input)) return undefined;
+      if (typeof input === "string") return completeLink({ href: stegaClean(input) });
+      if (isStoredLink(input)) return resolveStoredLink(input);
 
-      return readLinkState({ href: stegaClean(href) ?? undefined }, pathname);
+      if (!isDefined(stegaClean(input._type))) {
+        logger.error("A link has no `_type`, so it resolves to nothing. Include `_type` in the query's projection.");
+
+        return undefined;
+      }
+
+      return completeLink({ href: resolveRoute(input) });
     })();
 
-    return isAsynchronous ? Promise.resolve(state) : state;
+    return isAsynchronous ? Promise.resolve(resolved) : resolved;
   }
 
-  return { resolveLink, resolveRoute, routes, routeParamsFragment, linkFragment };
+  return { resolveLink, resolveRoute, routeParamsFragment, linkFragment };
 }

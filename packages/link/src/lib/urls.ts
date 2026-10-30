@@ -1,10 +1,12 @@
 import { isDefined } from "@repo/lib/utils";
 
+import { placeholderOrigin } from "@/config/defaults";
+
 /**
- * Parses an address as a URL, resolving a root-relative address against the site's origin.
+ * Parses an address as a URL, resolving a relative address against an origin.
  *
  * @param href - The address.
- * @param origin - The site's origin.
+ * @param origin - The origin.
  * @returns The URL, or undefined when the address can't be parsed.
  */
 export function createUrl(href: string | undefined, origin: string) {
@@ -23,7 +25,7 @@ export function createUrl(href: string | undefined, origin: string) {
  *
  * @param href - The absolute URL.
  * @param origin - The site's origin.
- * @returns The root-relative address, or undefined when the URL is on another site.
+ * @returns The root-relative address, or undefined when the address is relative or on another site.
  */
 export function resolveRelativeHref(href: string, origin: string) {
   try {
@@ -47,35 +49,28 @@ function splitSegments(path: string) {
 }
 
 /**
- * Checks whether a URL is the current page or one of its parent paths. The root only matches itself,
- * since it would otherwise match every page.
+ * Works out whether a resolved link leads to the current page, or to the current page or one of its parent paths.
+ * Only a relative address can match, since a resolved link on this site is always relative. The root only contains
+ * itself, and an address with an anchor is never the current page, since it points to a location within one.
  *
- * @param url - The URL.
- * @param pathname - The current path.
- * @param origin - The site's origin.
- * @returns Whether the URL is the current page or one of its parent paths.
+ * @param href - The resolved link's address, or undefined when it leads nowhere.
+ * @param pathname - The current path, or undefined when it isn't known yet.
+ * @returns Whether the address is the current page, and whether it's the current page or one of its parents.
+ * @public
  */
-export function checkContainsActivePath(url: URL, pathname: string, origin: string) {
-  if (url.origin !== origin) return false;
+export function resolveActivePath(href: string | undefined, pathname: string | undefined) {
+  const url = createUrl(href, placeholderOrigin);
+  if (!isDefined(pathname) || url?.origin !== placeholderOrigin) {
+    return { isActivePath: false, containsActivePath: false };
+  }
 
   const linkSegments = splitSegments(url.pathname);
   const pageSegments = splitSegments(pathname);
-  if (!isDefined(linkSegments)) return !isDefined(pageSegments);
 
-  return linkSegments.every((segment, index) => pageSegments.at(index) === segment);
-}
-
-/**
- * Checks whether a URL is exactly the current page. A URL with an anchor never matches, since it points
- * to a location within a page.
- *
- * @param url - The URL.
- * @param pathname - The current path.
- * @param origin - The site's origin.
- * @returns Whether the URL is the current page.
- */
-export function checkIsActivePath(url: URL, pathname: string, origin: string) {
-  if (url.origin !== origin || isDefined(url.hash)) return false;
-
-  return splitSegments(pathname).join("/") === splitSegments(url.pathname).join("/");
+  return {
+    isActivePath: !isDefined(url.hash) && linkSegments.join("/") === pageSegments.join("/"),
+    containsActivePath: isDefined(linkSegments)
+      ? linkSegments.every((segment, index) => pageSegments.at(index) === segment)
+      : !isDefined(pageSegments),
+  };
 }
