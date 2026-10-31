@@ -9,7 +9,13 @@ The plugin READMEs share a voice and a structure, and this skill describes both.
 
 ## Audience
 
-A README is for the developer configuring the plugin, and every line should help them. So don't describe the author's experience in the Studio; a screenshot and a caption do that better. Don't describe what the plugin doesn't do, what would happen without it, or how other approaches compare. The one exception is a single sentence about something the plugin doesn't do where a reader would otherwise assume it does, such as an editors list that isn't access control. Present a use case as an example rather than a rule, and check every claim about behaviour against the source before writing it.
+A README is for the developer configuring the plugin, and every line should help them. That developer is installing the plugin to give authors a capability, not taking over its maintenance. They need to know what to install and configure and what the site gets, so leave out the plugin's own rules and safeguards: what it checks, rejects, or warns about, what its messages say, and how it handles cases the developer never configures. So don't describe the author's experience in the Studio; a screenshot and a caption do that better. Don't describe what the plugin doesn't do, what would happen without it, or how other approaches compare. The one exception is a single sentence about something the plugin doesn't do where a reader would otherwise assume it does, such as an editors list that isn't access control. Present a use case as an example rather than a rule, and check every claim about behaviour against the source before writing it.
+
+## Depth
+
+A README summarises the plugin: what it is, how it works, what it does, and how to use it. It doesn't summarise the code. Explain a mechanism only as far as a developer needs it to configure the plugin or rely on it, and leave the rest to the source, so caching, chunking, parsing, hashing, and how a value is escaped don't appear unless they change what the developer does. Each section is as long as it takes to use the thing it covers, and no longer. The test for any sentence, row, or example is whether a developer would expect to find it in documentation or only by reading the source: use the developer's vocabulary freely, but leave the second kind out, including secondary detail the exported types already carry.
+
+A README is also timeless. It describes how the plugin behaves, never how it came to behave that way or what changed along the way, and it never states something about the world outside the plugin that will stop being true on its own, such as which browsers support a feature or which release of another package added something. If a sentence would need editing because something outside the plugin changed, it doesn't belong.
 
 ## Voice
 

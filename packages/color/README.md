@@ -17,11 +17,9 @@
 
 ## Overview
 
-Every section of a page is painted in something, and Color hands that decision to the author. A field holds a background and the text on it, chosen from a palette the site defines, from the colors Sanity finds in an image on the same document, or as a value typed by hand.
+Color lets authors pair a background with the text that sits on it, from the site's palette, from the colors in an image on the same document, or from a value of their own. Every pairing is checked against WCAG as it's chosen, so authors can see at a glance whether it works for body text, only for headings, or not at all, and one nobody could read can't be published.
 
-What matters most is that every pairing stays readable. Each one is measured against WCAG 2.2 as the author picks it. A pairing that only works at heading sizes is flagged, and one that no reader could make out can't be published.
-
-Palette colors are stored by name, so a change to the palette reaches every document that uses it. On the site, one function turns a stored color into hex, RGB, and OKLCH, along with its contrast ratio, so a component paints the pairing with nothing left to convert.
+On the site, a stored color comes back with every value a stylesheet might need and the contrast already measured. Palette colors are saved by name, so a change to the palette reaches every page that uses it.
 
 <br />
 
@@ -48,13 +46,13 @@ bun add -E @driftime/sanity-plugin-color
 
 ## Studio
 
-In the Studio, the plugin registers a `color` type and takes the palette every field offers, along with defaults each field can narrow.
+In the Studio, the plugin registers a `color` type, so a Studio that already has a type by that name needs to rename it before installing. The plugin is configured with the palette every field offers and with defaults that each field can narrow.
 
 <br />
 
 ### Defining the Palette
 
-The palette is defined once, in a module that the Studio configuration and the site both import from, and passed to the plugin. Each entry names a color, gives its value, and names the palette color that serves as its text when an author sets a background and leaves the text to the palette. The module imports from `@driftime/sanity-plugin-color/render`, along with everything else the site uses, so it carries no Studio code.
+The palette is defined once, in a module that both the Studio configuration and the site import. It's built with `@driftime/sanity-plugin-color/render`, so the module carries no Studio code. Each entry is keyed by the name a document stores it under.
 
 ```typescript
 // config/palette.ts
@@ -68,34 +66,25 @@ export const palette = defineColorPalette({
 });
 ```
 
-| Option     | Type      | Default  | Purpose                                                                         |
-| ---------- | --------- | -------- | ------------------------------------------------------------------------------- |
-| `label`    | `string`  | required | How the color is named to an author.                                            |
-| `value`    | `string`  | required | What the color paints, written as hex, RGB, or OKLCH.                           |
-| `contrast` | a key     | required | The palette color paired as text on it, named by its key.                       |
-| `hidden`   | `boolean` | `false`  | Whether to keep the color out of the picker. It can still be another's pairing. |
+| Option     | Type      | Default  | Purpose                                                                           |
+| ---------- | --------- | -------- | --------------------------------------------------------------------------------- |
+| `label`    | `string`  | required | How the color is named to an author.                                              |
+| `value`    | `string`  | required | The color, as hex, RGB, or OKLCH.                                                 |
+| `contrast` | a key     | required | The palette color used as text on this one when the author leaves the text empty. |
+| `hidden`   | `boolean` | `false`  | Whether to keep the color out of the picker.                                      |
 
-A document stores the key rather than the value, so once content exists a key is permanent, and renaming one leaves every stored color that used it resolving to nothing. `contrast` is checked against the palette's own keys, so a name the palette does not have is a compile error.
-
-A value can be written as hex, RGB, or OKLCH, so it can be pasted from a design token in whichever form the token uses.
-
-```typescript
-export const palette = defineColorPalette({
-  sky: { label: "Sky", value: "#b8e6fe", contrast: "slate" },
-  amber: { label: "Amber", value: "rgb(254 230 133)", contrast: "slate" },
-  slate: { label: "Slate", value: "oklch(20.8% 0.042 265.755)", contrast: "white" },
-});
-```
+Documents store the key, so a key can't change once content uses it.
 
 <br />
 
 ### Registering the Plugin
 
-Register the plugin with the palette, and every field offers it. Nothing is required, though a plugin registered without a palette offers authors only custom colors and whatever swatches an image yields.
+Register the plugin with the palette so that every field offers it. Without a palette, authors can still choose custom colors and image swatches.
 
 ```typescript
-import { defineConfig } from "sanity";
 import { colorPlugin } from "@driftime/sanity-plugin-color";
+import { defineConfig } from "sanity";
+
 import { palette } from "@/config/palette";
 
 export default defineConfig({
@@ -114,7 +103,7 @@ export default defineConfig({
 | `sources`  | `SanityColorSource[]` | `["palette", "custom"]`  | Where the colors come from. See [Restricting the Colors](#restricting-the-colors).                         |
 | `image`    | `SanityColorImage`    | every swatch, no field   | Which image to read swatches from, and which to offer. See [Colors from an Image](#colors-from-an-image).  |
 | `custom`   | `SanityColorCustom`   | white and black          | Where a custom selection starts from. See [Custom Colors](#custom-colors).                                 |
-| `preview`  | `SanityColorPreview`  | a specimen               | How the pairing is previewed below the pickers. See [Previewing the Pairing](#previewing-the-pairing).     |
+| `preview`  | `SanityColorPreview`  | an "Aa" specimen         | How the pairing is previewed. See [Previewing the Pairing](#previewing-the-pairing).                       |
 | `standard` | `SanityColorStandard` | `"AA"`                   | The WCAG level every pairing is measured against, or `"off"`. See [Checking Contrast](#checking-contrast). |
 
 <br />
@@ -131,15 +120,13 @@ defineField({
 });
 ```
 
-A field accepts every option the plugin does except `palette`, under `options`, and adds one of its own.
+Under `options`, a field accepts every plugin option except `palette`, and adds one of its own.
 
 | Option   | Type       | Default           | Purpose                                                                                                       |
 | -------- | ---------- | ----------------- | ------------------------------------------------------------------------------------------------------------- |
 | `colors` | `string[]` | the whole palette | Palette colors this field offers, in the order listed. See [Restricting the Colors](#restricting-the-colors). |
 
-A list set on a field **replaces** the plugin's list, so `pickers`, `sources`, and `colors` each mean exactly what the field says. The `image`, `custom`, and `preview` objects merge with the plugin's key by key instead, so a field can change one setting inside them without repeating the rest.
-
-The type name is always `color`, so a Studio that already has a type by that name needs to rename it before installing.
+A list set on a field **replaces** the plugin's, while the `image`, `custom`, and `preview` objects merge with the plugin's key by key.
 
 <br />
 
@@ -156,9 +143,7 @@ The type name is always `color`, so a Studio that already has a type by that nam
 
 ### Restricting the Colors
 
-A field offers both pickers, the whole palette, and a custom value unless restricted. Some fields are better with less, for example a banner whose background should be one of two brand colors with the text left to the palette.
-
-To set the default for every field, pass `pickers` and `sources` to the plugin.
+A field offers both pickers, the whole palette, and a custom value unless it's restricted. To set the default for every field, pass `pickers` and `sources` to the plugin.
 
 ```typescript
 colorPlugin({
@@ -168,7 +153,7 @@ colorPlugin({
 });
 ```
 
-To set it for one field, pass them in the field's `options`, with `colors` to narrow the palette.
+To restrict one field, pass them in its `options`, with `colors` to narrow the palette. This banner offers Sky or Amber as its background, and the text takes the `contrast` color each one names.
 
 ```typescript
 defineField({
@@ -183,13 +168,11 @@ defineField({
 });
 ```
 
-This field offers a background only, chosen from Sky or Amber with no custom value, and its text is whichever pairing the chosen color names. Palette colors appear in the order `colors` lists them, or in the palette's own order where a field names none. Restricting a field later is safe, because a stored color the field no longer offers still resolves.
-
 <br />
 
 ### Colors from an Image
 
-Sanity derives a palette from every image it processes, so a color field can offer the colors found in an image on the same document. Add `image` to `sources` and point `image.field` at the image.
+Sanity derives a palette of swatches from every image it processes, and a color field can offer the swatches of an image on the same document. Add `image` to `sources` and point `image.field` at the image.
 
 ```typescript
 defineField({
@@ -203,20 +186,16 @@ defineField({
 });
 ```
 
-| Option     | Type                      | Default | Purpose                                                                                                                      |
-| ---------- | ------------------------- | ------- | ---------------------------------------------------------------------------------------------------------------------------- |
-| `field`    | `string`                  | none    | Dotted path from the object holding the color field to the image. `"image"` is a sibling, `"hero.image"` a field inside one. |
-| `swatches` | `SanityColorSwatchName[]` | all     | Swatches the image may offer, in the order listed.                                                                           |
-
-The source and the field are needed together. Naming one without the other offers no image colors, and during development a message in the console says which of the two is missing.
-
-Sanity derives up to seven swatches, `dominant`, `vibrant`, `muted`, `lightVibrant`, `lightMuted`, `darkVibrant`, and `darkMuted`, and the picker offers only the ones the image actually produced. A color taken from an image is stored as the swatch's name alongside the hex it held at the time, and when the image is replaced, the stored hex follows the new one.
+| Option     | Type                      | Default      | Purpose                                                                                                                                                |
+| ---------- | ------------------------- | ------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| `field`    | `string`                  | none         | Dotted path from the object holding the color field to the image. `"image"` names a sibling field, and `"hero.image"` a field inside a sibling object. |
+| `swatches` | `SanityColorSwatchName[]` | every swatch | Swatches the field may offer, in the order listed.                                                                                                     |
 
 <br />
 
 ### Custom Colors
 
-The `custom` source lets an author type a hex code. A custom background starts from white and a custom text color from black, and `custom.initial` changes either starting point, for example to the brand colors an author is most likely to adjust.
+The `custom` source lets an author type a hex code, starting from white for a background and black for text. `custom.initial` changes either starting point, for example to the brand colors an author is most likely to adjust.
 
 ```typescript
 colorPlugin({
@@ -225,13 +204,11 @@ colorPlugin({
 });
 ```
 
-A field sets the same option under `options`, and a key it leaves out keeps the plugin's value.
-
 <br />
 
 ### Initial Values
 
-A field's `initialValue` sets the colors a new document starts with. `background` and `text` each take a palette name, an image swatch such as `image:vibrant`, or a custom hex code, and either can be left out to start empty.
+A field's `initialValue` sets the colors a new document starts with. `background` and `text` each take a palette name, an image swatch such as `image:vibrant`, or a hex code, and either can be left out.
 
 ```typescript
 defineField({
@@ -242,13 +219,11 @@ defineField({
 });
 ```
 
-A swatch's hex is stored once the document's image has produced that swatch. This is separate from `custom.initial`, which only sets where a custom color starts in the picker.
-
 <br />
 
 ### Typing Palette Names
 
-Palette names in `colors` and `initialValue` are plain strings unless the palette is registered with the plugin's types. Registering it is optional. Once it is, the names complete as they're typed, and a name in `colors` that the palette doesn't have is a compile error. The declaration goes next to the palette, and since it's types only, the module still carries no Studio code.
+Registering the palette with the plugin's types is optional. Once it's registered, palette names in `colors` and `initialValue` complete as they're typed, and a name in `colors` that the palette doesn't have is a compile error. The declaration goes next to the palette.
 
 ```typescript
 // config/palette.ts
@@ -265,13 +240,11 @@ export const palette = defineColorPalette({
 });
 ```
 
-`initialValue` also accepts custom values, so a misspelled name there is still accepted as a string.
-
 <br />
 
 ### Previewing the Pairing
 
-The chosen pairing is previewed beside the pickers as a small specimen of two letters. Where the color will sit behind running text, `preview.text` replaces the specimen with a full-width panel below the pickers that shows the sentence given.
+The chosen pairing is previewed beside the pickers as a small "Aa" specimen. For a color that will sit behind running text, `preview.text` shows a sentence in a full-width panel below the pickers instead.
 
 ```typescript
 defineField({
@@ -284,33 +257,20 @@ defineField({
 });
 ```
 
-Passed to the plugin, the same option applies to every field.
-
 <br />
 
 ### Checking Contrast
 
-Every pairing an author chooses is measured against WCAG 2.2, which sets the contrast ratio text must reach to be readable, and asks less of large text than of body text at each conformance level.
+Every pairing is measured against WCAG 2.2, which sets the contrast ratio text needs to be legible and asks less of large text than of body text.
 
 | Standard | Body text | Large text |
 | -------- | --------- | ---------- |
 | `AA`     | 4.5:1     | 3:1        |
 | `AAA`    | 7:1       | 4.5:1      |
 
-The measurement decides what the author sees. A pairing that reaches the body-text ratio passes without comment. One that reaches only the large-text ratio is reported as a warning, because it is readable in a heading but not in a paragraph, and the plugin cannot know which the field will hold. One that reaches neither is a validation error, and the document cannot be published until the pairing changes. In each case the message states the ratio that was measured and the threshold it fell short of.
+A pairing that reaches only the large-text ratio is a warning, and one that reaches neither is a validation error, so the document can't be published until the pairing changes.
 
-The plugin measures against `AA` unless told otherwise. A field that needs the stricter level names it in its `options`.
-
-```typescript
-defineField({
-  name: "banner",
-  type: "color",
-  description: "Colors behind the banner.",
-  options: { standard: "AAA" },
-});
-```
-
-Passed to the plugin instead, the same option holds every field to the stricter level, and `"off"` in either place stops the measurement there.
+Pairings are measured against `AA` unless the plugin names another level.
 
 ```typescript
 colorPlugin({
@@ -319,17 +279,28 @@ colorPlugin({
 });
 ```
 
+A field can set its own level, or turn the measurement off where no text sits on the color.
+
+```typescript
+defineField({
+  name: "band",
+  type: "color",
+  description: "Color of the decorative band above the footer.",
+  options: { standard: "off" },
+});
+```
+
 <br />
 
 ## Site
 
-On the site, a resolver bound to the palette turns a stored color into hex, RGB, and OKLCH, with the contrast between the two already measured. Everything for the site is imported from `@driftime/sanity-plugin-color/render`. That path carries no Studio code, so it is safe in server components and anywhere else on the site.
+On the site, a stored color resolves into its background and text in hex, RGB, and OKLCH, with the contrast between them measured. Everything the site uses is imported from `@driftime/sanity-plugin-color/render`, which carries no Studio code.
 
 <br />
 
 ### Creating the Resolver
 
-The resolver is created once from the palette, in the same module, so no component needs to name the palette itself.
+The resolver is created once from the palette, in the same module, so no component needs to import the palette itself.
 
 ```typescript
 // config/palette.ts
@@ -342,7 +313,7 @@ export const resolveColor = createColorResolver(palette);
 
 ### Querying
 
-A color needs nothing special in a query. It comes back as a plain object with the rest of the document.
+A color needs nothing special in a query and comes back as a plain object with the rest of the document.
 
 ```groq
 *[_type == "home"][0] { title, color }
@@ -352,11 +323,12 @@ A color needs nothing special in a query. It comes back as a plain object with t
 
 ### Rendering Colors
 
-`resolveColor` returns the background, the text, and the contrast between them. How they are applied stays with the site.
+The resolver returns the background, the text, and the contrast between them, and the site decides how to apply them.
 
 ```tsx
-import { resolveColor } from "@/config/palette";
 import type { SanityColor } from "@driftime/sanity-plugin-color/render";
+
+import { resolveColor } from "@/config/palette";
 
 interface SectionProps {
   color: SanityColor | undefined;
@@ -374,48 +346,28 @@ export function Section({ color, title }: SectionProps) {
 }
 ```
 
-| Value        | Type                  | Purpose                                                                                      |
-| ------------ | --------------------- | -------------------------------------------------------------------------------------------- |
-| `background` | `SanityResolvedColor` | The background as `hex`, `rgb`, and `oklch`, with where it came from, or `undefined`.        |
-| `text`       | `SanityResolvedColor` | The text color in the same forms. Present whenever there is a background.                    |
-| `tone`       | `"light" \| "dark"`   | Whether the text paints light or dark, for anything drawn over the color without inheriting. |
-| `ratio`      | `number`              | The contrast ratio between the two.                                                          |
+| Value        | Type                  | Purpose                                                                                       |
+| ------------ | --------------------- | --------------------------------------------------------------------------------------------- |
+| `background` | `SanityResolvedColor` | The background as `hex`, `rgb`, and `oklch`, with its source.                                 |
+| `text`       | `SanityResolvedColor` | The text color in the same forms. Present whenever there's a background.                      |
+| `tone`       | `"light" \| "dark"`   | Whether the text is light or dark, for anything drawn over the color that doesn't inherit it. |
+| `ratio`      | `number`              | The contrast ratio between the two.                                                           |
 
-```json
-{
-  "background": {
-    "hex": "#b8e6fe",
-    "rgb": "rgb(184 230 254)",
-    "oklch": "oklch(0.9005 0.0579 230.91)",
-    "name": "sky",
-    "label": "Sky"
-  },
-  "text": {
-    "hex": "#0f172b",
-    "rgb": "rgb(15 23 43)",
-    "oklch": "oklch(0.2084 0.0417 266.36)",
-    "name": "slate",
-    "label": "Slate"
-  },
-  "tone": "dark",
-  "ratio": 13.41
-}
-```
-
-The text is the color the author chose, and where none was chosen it is derived from the background: a palette color takes the pairing it names, and a custom or image color takes whichever of black and white has the higher contrast against it. Each resolved color also says where it came from, since a palette color carries `name` and `label`, an image color carries `swatch`, and a custom color carries neither. When no color was chosen at all, every value is `undefined`, so an empty field passes through without a check in front of it.
+A field with no color chosen returns `undefined` for every value, so a component can pass it straight through.
 
 <br />
 
 ### Helpers
 
-The functions the resolver is built from are exported as well, for colors a site holds outside its documents, such as a brand color in a theme. Each is covered in its own section.
+The functions behind the resolver are exported too, for colors a site holds outside its documents, such as a brand color in a theme.
 
-#### Resolving Without the Bound Resolver
+#### Resolving Against a Palette
 
-`resolveColor` is the function the bound resolver wraps, and it takes the palette as its second argument, for a site that resolves against more than one palette or has no module to bind one in.
+`resolveColor` takes the palette as its second argument, for a site that resolves against more than one palette or has no module to bind one in. It returns the same values as the bound resolver.
 
 ```typescript
 import { resolveColor } from "@driftime/sanity-plugin-color/render";
+
 import { palette } from "@/config/palette";
 
 const { background, text, tone, ratio } = resolveColor(page.color, palette);
@@ -423,16 +375,12 @@ const { background, text, tone, ratio } = resolveColor(page.color, palette);
 
 #### Parsing a Color
 
-`parseColor` reads a color written as hex, RGB, or OKLCH and returns it in all three forms, so a site converts a color once and paints with whichever form it needs. A color outside what a display can show is brought back to the nearest edge of the gamut, so every form returned is one a browser will paint.
+`parseColor` reads a color written as hex, RGB, or OKLCH and returns it in all three forms, or `undefined` when the string isn't a color.
 
 ```typescript
 import { parseColor } from "@driftime/sanity-plugin-color/render";
 
 const brand = parseColor("oklch(0.65 0.2 250)");
-```
-
-```json
-{ "hex": "#0091ff", "rgb": "rgb(0 145 255)", "oklch": "oklch(0.65 0.2 250)" }
 ```
 
 | Value   | Type     | Purpose                                   |
@@ -441,25 +389,20 @@ const brand = parseColor("oklch(0.65 0.2 250)");
 | `rgb`   | `string` | Space-separated RGB, as `rgb(0 145 255)`. |
 | `oklch` | `string` | OKLCH, as `oklch(0.65 0.2 250)`.          |
 
-A string that is not a color in any of the three forms returns `undefined`.
-
 #### Measuring Contrast
 
-`getContrastRatio` measures the WCAG contrast ratio between two colors, in whichever form each is written, and returns it rounded down to two decimal places, so a pairing just short of a threshold never reaches it. It returns `undefined` when either color cannot be read.
+`getContrastRatio` measures the WCAG contrast ratio between two colors in any of the three forms. It returns `undefined` when either color can't be read.
 
 ```typescript
 import { getContrastRatio } from "@driftime/sanity-plugin-color/render";
 
 const onWhite = getContrastRatio("#0091ff", "#ffffff");
 // 3.23
-
-const onBlack = getContrastRatio("#0091ff", "#000000");
-// 6.49
 ```
 
 #### Judging a Ratio
 
-`getContrastVerdict` places a ratio against a conformance level and returns `"pass"` when it reaches the body-text threshold, `"large"` when it reaches only the large-text threshold, and `"fail"` when it reaches neither. The Studio's warnings and errors come from the same function, so the site and the Studio never disagree about a pairing.
+`getContrastVerdict` judges a ratio against a conformance level, returning `"pass"` when it reaches the body-text threshold, `"large"` when it reaches only the large-text threshold, and `"fail"` when it reaches neither.
 
 ```typescript
 import { getContrastVerdict } from "@driftime/sanity-plugin-color/render";
@@ -467,11 +410,6 @@ import { getContrastVerdict } from "@driftime/sanity-plugin-color/render";
 const verdict = getContrastVerdict(3.23, "AA");
 // "large"
 ```
-
-| Input      | Type            | Purpose                                          |
-| ---------- | --------------- | ------------------------------------------------ |
-| `ratio`    | `number`        | A ratio from `getContrastRatio` or a resolution. |
-| `standard` | `"AA" \| "AAA"` | The conformance level to judge against.          |
 
 <br />
 
@@ -483,10 +421,11 @@ The rest of this document covers the shape of a stored color and everything the 
 
 ### Stored Colors
 
-`SanityColor` is the type of a stored color. It takes the palette's names as a type parameter, so a stored color completes against them.
+`SanityColor` is the type of a stored color, and it takes the palette's names as a type parameter.
 
 ```typescript
 import type { SanityColor } from "@driftime/sanity-plugin-color/render";
+
 import type { palette } from "@/config/palette";
 
 export interface SanityHome {
@@ -494,27 +433,21 @@ export interface SanityHome {
 }
 ```
 
-A palette color is stored by name, a custom color as its hex code, and an image color as its swatch name with an `image:` prefix, alongside the hex it resolved to at the time.
+A palette color is stored by name.
 
 ```json
 { "_type": "color", "background": "sky", "text": "slate" }
 ```
 
-```json
-{ "_type": "color", "background": "#a5b4fc" }
-```
+| Field           | Type     | Purpose                                                                   |
+| --------------- | -------- | ------------------------------------------------------------------------- |
+| `_type`         | `string` | Always `color`.                                                           |
+| `background`    | `string` | The background as the author chose it, or absent when none was chosen.    |
+| `backgroundHex` | `string` | The background's hex, written only when it names an image swatch.         |
+| `text`          | `string` | The text as the author chose it, or absent to take the automatic pairing. |
+| `textHex`       | `string` | The text's hex, written only when it names an image swatch.               |
 
-```json
-{ "_type": "color", "background": "image:dominant", "backgroundHex": "#c96f4a" }
-```
-
-| Field           | Type     | Purpose                                                                          |
-| --------------- | -------- | -------------------------------------------------------------------------------- |
-| `_type`         | `string` | Always `color`.                                                                  |
-| `background`    | `string` | The background as the author chose it, or absent when none was chosen.           |
-| `backgroundHex` | `string` | What the background resolved to, written only when it names an image swatch.     |
-| `text`          | `string` | The text as the author chose it, or absent to take the pairing the palette sets. |
-| `textHex`       | `string` | What the text resolved to, written only when it names an image swatch.           |
+A custom color is stored as its hex code, and an image color as its swatch name with an `image:` prefix, alongside the hex it resolved to.
 
 <br />
 
@@ -534,27 +467,27 @@ A palette color is stored by name, a custom color as its hex code, and an image 
 
 ### Types
 
-| Type                    | Import from                            | Purpose                                               |
-| ----------------------- | -------------------------------------- | ----------------------------------------------------- |
-| `SanityColorConfig`     | `@driftime/sanity-plugin-color`        | Everything `colorPlugin` accepts.                     |
-| `SanityColorOptions`    | `@driftime/sanity-plugin-color`        | The `options` a color field accepts.                  |
-| `SanityColorDefinition` | `@driftime/sanity-plugin-color`        | A field or array member of type `color`.              |
-| `SanityColorRegister`   | `@driftime/sanity-plugin-color`        | Where the palette is registered for typed names.      |
-| `SanityColorPicker`     | `@driftime/sanity-plugin-color`        | `"background"` or `"text"`.                           |
-| `SanityColorSource`     | `@driftime/sanity-plugin-color`        | `"palette"`, `"image"`, or `"custom"`.                |
-| `SanityColorImage`      | `@driftime/sanity-plugin-color`        | The `image` option.                                   |
-| `SanityColorCustom`     | `@driftime/sanity-plugin-color`        | The `custom` option.                                  |
-| `SanityColorInitial`    | `@driftime/sanity-plugin-color`        | The colors a custom selection starts from.            |
-| `SanityColorPreview`    | `@driftime/sanity-plugin-color`        | The `preview` option.                                 |
-| `SanityColorFormats`    | `@driftime/sanity-plugin-color/render` | A color as hex, RGB, and OKLCH.                       |
-| `SanityResolvedColor`   | `@driftime/sanity-plugin-color/render` | One resolved color, with where it came from.          |
-| `SanityColorResult`     | `@driftime/sanity-plugin-color/render` | Everything `resolveColor` returns.                    |
-| `SanityColorVerdict`    | `@driftime/sanity-plugin-color/render` | `"pass"`, `"large"`, or `"fail"`.                     |
-| `SanityColorPalette`    | `@driftime/sanity-plugin-color/render` | A palette, keyed by the name each color is stored by. |
-| `SanityColorEntry`      | `@driftime/sanity-plugin-color/render` | One color in a palette.                               |
-| `SanityColorStandard`   | `@driftime/sanity-plugin-color/render` | `"AA"`, `"AAA"`, or `"off"`.                          |
-| `SanityColor`           | `@driftime/sanity-plugin-color/render` | A stored color, with its background and text.         |
-| `SanityColorSwatchName` | `@driftime/sanity-plugin-color/render` | The name of one of the seven image swatches.          |
+| Type                    | Import from                            | Purpose                                                   |
+| ----------------------- | -------------------------------------- | --------------------------------------------------------- |
+| `SanityColorConfig`     | `@driftime/sanity-plugin-color`        | Everything `colorPlugin` accepts.                         |
+| `SanityColorOptions`    | `@driftime/sanity-plugin-color`        | The `options` a color field accepts.                      |
+| `SanityColorDefinition` | `@driftime/sanity-plugin-color`        | A field or array member of type `color`.                  |
+| `SanityColorRegister`   | `@driftime/sanity-plugin-color`        | The interface that registers the palette for typed names. |
+| `SanityColorPicker`     | `@driftime/sanity-plugin-color`        | `"background"` or `"text"`.                               |
+| `SanityColorSource`     | `@driftime/sanity-plugin-color`        | `"palette"`, `"image"`, or `"custom"`.                    |
+| `SanityColorImage`      | `@driftime/sanity-plugin-color`        | The `image` option.                                       |
+| `SanityColorCustom`     | `@driftime/sanity-plugin-color`        | The `custom` option.                                      |
+| `SanityColorInitial`    | `@driftime/sanity-plugin-color`        | The colors a custom selection starts from.                |
+| `SanityColorPreview`    | `@driftime/sanity-plugin-color`        | The `preview` option.                                     |
+| `SanityColorFormats`    | `@driftime/sanity-plugin-color/render` | A color as hex, RGB, and OKLCH.                           |
+| `SanityResolvedColor`   | `@driftime/sanity-plugin-color/render` | One resolved color, with its source.                      |
+| `SanityColorResult`     | `@driftime/sanity-plugin-color/render` | Everything `resolveColor` returns.                        |
+| `SanityColorVerdict`    | `@driftime/sanity-plugin-color/render` | `"pass"`, `"large"`, or `"fail"`.                         |
+| `SanityColorPalette`    | `@driftime/sanity-plugin-color/render` | A palette, keyed by the name each color is stored by.     |
+| `SanityColorEntry`      | `@driftime/sanity-plugin-color/render` | One color in a palette.                                   |
+| `SanityColorStandard`   | `@driftime/sanity-plugin-color/render` | `"AA"`, `"AAA"`, or `"off"`.                              |
+| `SanityColor`           | `@driftime/sanity-plugin-color/render` | A stored color, with its background and text.             |
+| `SanityColorSwatchName` | `@driftime/sanity-plugin-color/render` | The name of one of the seven image swatches.              |
 
 <br />
 
@@ -566,7 +499,7 @@ MIT © [Driftime®](https://driftime.com). See [LICENSE](https://github.com/drif
 
 ## Acknowledgements
 
-Icons for the Studio's own controls come from `@sanity/icons`, so they match the rest of the Studio. The plugin's own icon is based on [Lucide](https://lucide.dev), distributed under the [ISC License](https://github.com/lucide-icons/lucide/blob/main/LICENSE).
+Icons for the Studio's own controls come from `@sanity/icons`, so they match the rest of the Studio. The plugin's own Studio icon is based on [Lucide](https://lucide.dev), distributed under the [ISC License](https://github.com/lucide-icons/lucide/blob/main/LICENSE), and its logo comes from [Central Icon System](https://iconists.co/central), used under its license.
 
 <br />
 <br />
@@ -574,7 +507,7 @@ Icons for the Studio's own controls come from `@sanity/icons`, so they match the
 <div align="center">
   <p><strong>Built alongside <a href="https://cairn.driftime.com">Cairn</a>, a starting point for responsible web experiences.</strong></p>
   <p>Part of a suite of Sanity Studio plugins by Driftime®</p>
-  <p><a href="https://github.com/driftime/sanity-plugins#readme">Sanity Plugins</a> · <a href="https://github.com/driftime/sanity-plugins/tree/main/packages/handbook#readme">Handbook</a> · <a href="https://github.com/driftime/sanity-plugins/tree/main/packages/icon#readme">Icon</a> · <a href="https://github.com/driftime/sanity-plugins/tree/main/packages/color#readme">Color</a> · <a href="https://github.com/driftime/sanity-plugins/tree/main/packages/link#readme">Link</a></p>
+  <p><a href="https://github.com/driftime/sanity-plugins#readme">Sanity Plugins</a> · <a href="https://github.com/driftime/sanity-plugins/tree/main/packages/handbook#readme">Handbook</a> · <a href="https://github.com/driftime/sanity-plugins/tree/main/packages/icon#readme">Icon</a> · <a href="https://github.com/driftime/sanity-plugins/tree/main/packages/color#readme">Color</a> · <a href="https://github.com/driftime/sanity-plugins/tree/main/packages/link#readme">Link</a> · <a href="https://github.com/driftime/sanity-plugins/tree/main/packages/font#readme">Font</a></p>
 </div>
 
 <br />

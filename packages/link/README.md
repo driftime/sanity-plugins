@@ -17,11 +17,9 @@
 
 ## Overview
 
-Every link on a site is a small decision about where a visitor goes next. Link gives authors one field for all of those decisions, in the document form and inside rich text, and gives developers one type in the schema and one function on the site.
+Link handles every kind of link a site has, whether it goes to one of its own pages, another site, an email address, a phone number, or a file, in one field that works in forms and rich text alike. Links to pages are saved as references, so they keep working when a page is renamed or moved.
 
-Links to pages are stored as references, so they follow a page through every rename and move and never point at an old address.
-
-The site's routes are declared once, with type checking. From them, the plugin builds the query that fetches every link and the `href` that renders it. Each resolved link also knows whether it's external and whether it opens in a new tab, and a small check, light enough for the browser, says whether it points at the current page.
+The site declares its routes once, with TypeScript checking them, and the plugin takes it from there: the query that fetches each link's destination, the `href`, and whether a link leaves the site, opens in a new tab, or points at the page that's already open.
 
 <br />
 
@@ -48,17 +46,17 @@ bun add -E @driftime/sanity-plugin-link
 
 ## Studio
 
-In the Studio, the plugin registers a `link` type and a Portable Text annotation, and takes the document types a page link can reference.
+In the Studio, the plugin registers a `link` type, provides a Portable Text annotation, and takes a list of the document types that count as pages.
 
 <br />
 
 ### Registering the Plugin
 
-The plugin needs to know which document types are pages a link can point at. Register it with those types, and they are the only ones the reference browser offers.
+The plugin needs to know which document types are pages a link can point at, and the reference browser offers only those.
 
 ```typescript
-import { defineConfig } from "sanity";
 import { linkPlugin } from "@driftime/sanity-plugin-link";
+import { defineConfig } from "sanity";
 
 export default defineConfig({
   // ...
@@ -73,35 +71,26 @@ export default defineConfig({
 | --------------- | ------------------------- | ------------- | -------------------------------------------------------------------------------------------------------- |
 | `documentTypes` | `string[]`                | required      | Document types a page link can reference, in the order listed.                                           |
 | `destinations`  | `SanityLinkDestination[]` | all           | Destinations every link field offers. See [Restricting the Destinations](#restricting-the-destinations). |
-| `title`         | `SanityLinkTitleField`    | reads `title` | Where a page's title is read from, for previews and as the label when none is written.                   |
+| `title`         | `SanityLinkTitleField`    | reads `title` | Where a page's title is read from, for previews. See [Page Titles](#page-titles).                        |
 
 <br />
 
 ### Adding a Link Field
 
-A field of type `link` is defined like any other.
+A field of type `link` is defined like any other, and as an array member it becomes a list of links, such as a navigation menu.
 
 ```typescript
 defineField({
-  name: "link",
-  type: "link",
-  description: "Where the button takes the visitor.",
+  name: "menu",
+  type: "array",
+  description: "Links in the site's main navigation.",
+  of: [defineArrayMember({ type: "link" })],
 });
 ```
 
 | Option         | Type                      | Default           | Purpose                                                                                            |
 | -------------- | ------------------------- | ----------------- | -------------------------------------------------------------------------------------------------- |
 | `destinations` | `SanityLinkDestination[]` | the plugin's list | Destinations this field offers. See [Restricting the Destinations](#restricting-the-destinations). |
-
-As an array member it becomes a list of links, for example a navigation menu or a footer.
-
-```typescript
-defineField({
-  name: "menu",
-  type: "array",
-  of: [defineArrayMember({ type: "link" })],
-});
-```
 
 The type name is always `link`, so a Studio that already has a type by that name needs to rename it before installing.
 
@@ -120,18 +109,16 @@ The type name is always `link`, so a Studio that already has a type by that name
 
 ### Restricting the Destinations
 
-A link field offers every destination unless restricted. Some fields are better with fewer, for example a contact link that should only ever be an email address or a phone number.
-
-To set the default for every field, pass `destinations` to the plugin.
+A link field offers every destination unless it's restricted. Passing `destinations` to the plugin sets the list for every field, shown in the order given.
 
 ```typescript
 linkPlugin({
-  documentTypes: ["home", "page", "post"],
+  // ...
   destinations: ["page", "anchor", "url", "email"],
 });
 ```
 
-To set it for one field, pass `destinations` in the field's `options`.
+A field that needs a different set, such as a contact link that should only ever be an email address or a phone number, passes `destinations` in its `options`, which **replaces** the plugin's list.
 
 ```typescript
 defineField({
@@ -142,30 +129,11 @@ defineField({
 });
 ```
 
-A field's list **replaces** the plugin's list, so a field can offer any destination regardless of the plugin default. Destinations appear in the order listed. Restricting a field later is safe, because a link stored with a destination the field no longer offers still resolves.
-
 <br />
 
 ### Links in Portable Text
 
-Links inside body text deserve the same destinations as links anywhere else. `linkAnnotation` is a Portable Text annotation that opens the same dialog, with the highlighted text as the label. Add it to a block's `marks.annotations`.
-
-```typescript
-import { linkAnnotation } from "@driftime/sanity-plugin-link";
-
-defineField({
-  name: "body",
-  type: "array",
-  of: [
-    defineArrayMember({
-      type: "block",
-      marks: { annotations: [linkAnnotation] },
-    }),
-  ],
-});
-```
-
-`PortableTextLinkPlugins` makes pasting write `linkAnnotation`. Links in pasted formatted text, for example from a web page or a document, are kept, and a URL pasted over highlighted text turns that text into a link. Pass it to the array's `components.portableText.plugins`.
+`linkAnnotation` adds the same dialog to body text, using the highlighted text as the label, and goes in a block's `marks.annotations`. `PortableTextLinkPlugins` goes in the array's `components.portableText.plugins` and turns pasted links into annotations.
 
 ```typescript
 import { linkAnnotation, PortableTextLinkPlugins } from "@driftime/sanity-plugin-link";
@@ -173,6 +141,7 @@ import { linkAnnotation, PortableTextLinkPlugins } from "@driftime/sanity-plugin
 defineField({
   name: "body",
   type: "array",
+  description: "Main text of the page.",
   components: { portableText: { plugins: PortableTextLinkPlugins } },
   of: [
     defineArrayMember({
@@ -187,15 +156,13 @@ defineField({
 
 ## Site
 
-On the site, a link configuration declares the site's routes, GROQ fragments derived from those routes go into the site's queries, `resolveLink` and `resolveRoute` turn what those queries fetch into anchors and paths, and `resolveActivePath` marks the current page. Each is covered in its own section.
-
-Everything for the site is imported from `@driftime/sanity-plugin-link/render`. That path carries no Studio code, so it is safe in server components and anywhere else on the site.
+On the site, a configuration built from the routes resolves stored links into `href`s and documents into paths, and supplies the GROQ that fetches what both need. Everything for the site is imported from `@driftime/sanity-plugin-link/render`, which contains no Studio code.
 
 <br />
 
 ### Creating the Link Configuration
 
-The configuration is created once, in a file the rest of the site imports from, and holds the site's URL structure.
+The configuration is created once, in a file the rest of the site imports from, and holds the site's origin and URL structure.
 
 ```typescript
 // config/links.ts
@@ -211,30 +178,26 @@ export const { resolveLink, resolveRoute, linkFragment, routeParamsFragment } = 
 });
 ```
 
-| Option                 | Type                    | Default       | Purpose                                                                          |
-| ---------------------- | ----------------------- | ------------- | -------------------------------------------------------------------------------- |
-| `baseUrl`              | `string`                | required      | The site's origin, including the protocol.                                       |
-| `routes`               | `SanityLinkRoutes`      | none          | A path pattern and its parameters for each document type.                        |
-| `resolvers`            | `SanityLinkResolvers`   | none          | A function per destination that adjusts its `href`. See [Resolvers](#resolvers). |
-| `openExternalInNewTab` | `boolean`               | `true`        | Whether external links open in a new tab. See [External Links](#external-links). |
-| `title`                | `SanityLinkTitleConfig` | reads `title` | Where a page's title is read from. See [Page Titles](#page-titles).              |
+| Option                 | Type                    | Default       | Purpose                                                                                          |
+| ---------------------- | ----------------------- | ------------- | ------------------------------------------------------------------------------------------------ |
+| `baseUrl`              | `string`                | required      | The site's origin, including the protocol.                                                       |
+| `routes`               | `SanityLinkRoutes`      | none          | A path pattern and its parameters for each document type in `documentTypes`.                     |
+| `resolvers`            | `SanityLinkResolvers`   | none          | A function per destination that adjusts its `href`. See [Resolvers](#resolvers).                 |
+| `openExternalInNewTab` | `boolean`               | `true`        | Whether links to other sites open in a new tab. See [External Links](#external-links).           |
+| `title`                | `SanityLinkTitleConfig` | reads `title` | Where a page's title is read from, as the label of a page link. See [Page Titles](#page-titles). |
 
-`baseUrl` is the site's origin. It decides what counts as external, and a URL an author enters at that origin is treated as internal and becomes a relative path.
+`defineLinkConfig` returns two functions and two GROQ fragments, all derived from the routes:
 
-`routes` maps each document type to the path the site renders it at. A `[name]` in a path is a parameter, and `params` gives a GROQ expression that fills it. Every type in `documentTypes` needs a route.
-
-`defineLinkConfig` returns four values, all derived from the routes.
-
-| Value                 | Type                                | Purpose                                                                                                                              |
-| --------------------- | ----------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------ |
-| `resolveLink`         | `(input) => SanityLinkResolution`   | Resolves a stored link when rendering. See [Rendering Links](#rendering-links).                                                      |
-| `resolveRoute`        | `(document) => string \| undefined` | Resolves a document to its path, for canonical URLs, sitemaps, and the Presentation Tool. See [Resolving Routes](#resolving-routes). |
-| `linkFragment`        | `string`                            | GROQ for link projections. See [Link Projections](#link-projections).                                                                |
-| `routeParamsFragment` | `string`                            | GROQ for queries of documents passed to `resolveRoute`. See [Document Projections](#document-projections).                           |
+| Value                 | Type                                | Purpose                                                                     |
+| --------------------- | ----------------------------------- | --------------------------------------------------------------------------- |
+| `resolveLink`         | `(input) => SanityLinkResolution`   | Resolves a link for rendering. See [Rendering Links](#rendering-links).     |
+| `resolveRoute`        | `(document) => string \| undefined` | Resolves a document to its path. See [Resolving Routes](#resolving-routes). |
+| `linkFragment`        | `string`                            | GROQ for link projections. See [Querying](#querying).                       |
+| `routeParamsFragment` | `string`                            | GROQ for documents passed to `resolveRoute`. See [Querying](#querying).     |
 
 #### Route Parameters
 
-A parameter is any GROQ expression, evaluated against the document, so a path can be built from whatever the document knows. It can be a field, such as `slug.current`, a field on a referenced document, such as `category->slug.current`, or a computed value, such as `string::split(publishedAt, "-")[0]`.
+Each `[name]` in a path is a parameter, filled by the GROQ expression `params` gives for it and evaluated against the document. The expression can read a field, a field on a referenced document, or a computed value.
 
 ```typescript
 defineLinkConfig({
@@ -252,67 +215,47 @@ defineLinkConfig({
 });
 ```
 
-Every `[name]` in a path must have a key in `params`, and `params` can't have a key the path lacks. Either mismatch is a compile error, caught long before a broken link reaches a visitor.
-
 #### Declaring Routes Separately
 
-A route table can be declared in a file of its own with `defineLinkRoutes`. It checks the table as `defineLinkConfig` does and returns it typed, for passing to `defineLinkConfig` as `routes`.
+`defineLinkRoutes` declares the route table in a file of its own, ready to pass to `defineLinkConfig` as `routes`. Keys the plugin doesn't use, such as `sitemap`, are kept as written, along with their types.
 
 ```typescript
 // config/routes.ts
 import { defineLinkRoutes } from "@driftime/sanity-plugin-link/render";
 
 export const routes = defineLinkRoutes({
-  home: { path: "/", sitemap: { changeFrequency: "weekly", priority: 1 } },
-  page: { path: "/[slug]", params: { slug: "slug.current" }, sitemap: { changeFrequency: "monthly", priority: 0.9 } },
+  home: { path: "/", sitemap: { priority: 1 } },
+  page: { path: "/[slug]", params: { slug: "slug.current" }, sitemap: { priority: 0.9 } },
 });
 ```
-
-A key the plugin does not interpret, such as `sitemap`, is kept as written and typed as it was declared.
 
 <br />
 
 ### Querying
 
-#### Link Projections
-
-A page link is a reference until a query follows it. Add `linkFragment` to the projection of **every** link field and link annotation, after the `...`, and the query fetches exactly what resolving needs.
+Until a query expands them, a page link holds only a reference and a file link only an asset reference. Add `linkFragment` to the projection of **every** link field and link annotation, after the `...`, and the query fetches what resolving needs. Add `routeParamsFragment` to the projection of any document passed to `resolveRoute`.
 
 ```typescript
-import { linkFragment } from "@/config/links";
+import { linkFragment, routeParamsFragment } from "@/config/links";
 
-export const buttonFragment = `{ ..., link { ..., ${linkFragment} } }`;
-
-export const bodyFragment = `body[] { ..., markDefs[] { ..., ${linkFragment} } }`;
-
-export const homeQuery = `*[_type == "home"][0] {
+export const pageQuery = `*[_type == "page" && slug.current == $slug][0] {
   ...,
-  cta ${buttonFragment},
-  ${bodyFragment}
+  ${routeParamsFragment},
+  cta { ..., ${linkFragment} },
+  body[] { ..., markDefs[] { ..., ${linkFragment} } }
 }`;
-```
-
-The fragment expands a page link's reference into the document's `_type`, title, and each parameter in its route, and expands a file link's asset into its URL and filename. Because it is built from the routes, adding a route or a parameter changes what every query fetches without a single query being edited.
-
-#### Document Projections
-
-Add `routeParamsFragment` to the projection of any query whose documents are passed to `resolveRoute`. It computes each parameter in the document's route.
-
-```typescript
-import { routeParamsFragment } from "@/config/links";
-
-export const pageQuery = `*[_type == "page" && slug.current == $slug][0] { ..., ${routeParamsFragment} }`;
 ```
 
 <br />
 
 ### Rendering Links
 
-`resolveLink` returns the `href`, the label, and the flags an anchor is built from. The markup stays with the site.
+`resolveLink` returns the `href`, the label, and the flags an anchor is built from, and leaves the markup to the site.
 
 ```tsx
-import { resolveLink } from "@/config/links";
 import type { SanityLink } from "@driftime/sanity-plugin-link/render";
+
+import { resolveLink } from "@/config/links";
 
 interface LinkProps {
   link: SanityLink;
@@ -330,50 +273,34 @@ export function Link({ link }: LinkProps) {
 }
 ```
 
-#### Inputs
+It takes a link from any of three sources and returns the same shape for each, so one component renders every link on the site:
 
-`resolveLink` takes one of three sources.
-
-| Input | Type                   | Purpose                                                                                |
-| ----- | ---------------------- | -------------------------------------------------------------------------------------- |
-| Link  | `SanityLink`           | A stored link, fetched with `linkFragment` in its projection.                          |
-| Route | `SanityLinkRouteInput` | A link declared in code, as a document type and its parameters. Typed from the routes. |
-| Text  | `string`               | A plain `href`, for links that come from configuration rather than content.            |
+| Input | Type                   | Purpose                                                                     |
+| ----- | ---------------------- | --------------------------------------------------------------------------- |
+| Link  | `SanityLink`           | A stored link, fetched with `linkFragment` in its projection.               |
+| Route | `SanityLinkRouteInput` | A link declared in code, as a document type and its parameters.             |
+| Text  | `string`               | A plain `href`, for links that come from configuration rather than content. |
 
 ```typescript
-// A link the author chose
 resolveLink(page.cta);
-
-// A link to a known document, for example a "Read the announcement" button
 resolveLink({ _type: "post", slug: "launch" });
-
-// A link to a page with no parameters
-resolveLink({ _type: "home" });
-
-// A link from configuration
 resolveLink("https://github.com/driftime");
 ```
-
-All three sources return the same shape, so one component renders every link on the site. When the source is missing or can't be resolved, `resolveLink` returns `undefined`, so an empty field renders nothing.
-
-#### Output
 
 | Value         | Type      | Purpose                                                                  |
 | ------------- | --------- | ------------------------------------------------------------------------ |
 | `href`        | `string`  | The address, relative when it's on the site.                             |
 | `label`       | `string`  | The author's label, or the page's title for a page link with none.       |
 | `download`    | `boolean` | Whether the link downloads a file.                                       |
-| `isExternal`  | `boolean` | Whether the `href` has a different origin from `baseUrl`.                |
 | `opensNewTab` | `boolean` | Whether to set `target="_blank"`. See [External Links](#external-links). |
-| `hasAnchor`   | `boolean` | Whether the `href` has a fragment.                                       |
 
-A route or a plain `href` has no label. A page link's `href` includes the author's anchor and search parameters, and any `href` at the site's origin becomes a relative path.
+It also returns `isExternal` and `hasAnchor`, which say whether the `href` leads to another site or has a fragment. A missing link, or one that can't be resolved, returns `undefined`.
 
 <br />
 
 ### Marking the Current Page
 
-`resolveActivePath` compares a resolved `href` with the current path, for navigation that highlights where the visitor is. It is separate from `resolveLink`, so a client component can mark the current page while links resolve on the server.
+`resolveActivePath` compares a resolved `href` with the current path, so navigation can highlight the page the visitor is on.
 
 ```tsx
 "use client";
@@ -402,13 +329,11 @@ export function NavigationLink({ href, children }: NavigationLinkProps) {
 | `isActivePath`       | `boolean` | Whether the current path is exactly the link's path.            |
 | `containsActivePath` | `boolean` | Whether the current path is the link's path or a path under it. |
 
-`containsActivePath` is for navigation items that stay active on child pages, and `isActivePath` is for the exact page only. Search parameters and a trailing slash are ignored. `/` matches only itself, a link with a fragment is never the exact page, and an absolute `href` never matches, since `resolveLink` makes every address on the site relative.
-
 <br />
 
 ### Resolving Routes
 
-Some documents are fetched directly rather than through a link, and still need their own URL, for a canonical link, a sitemap, or the Presentation Tool. `resolveRoute` returns the path for a document fetched with `routeParamsFragment` in its projection.
+`resolveRoute` returns the path of a document fetched with `routeParamsFragment` in its projection, for use in a canonical URL, a sitemap, or the Presentation Tool. Like `resolveLink`, it also takes a route declared in code.
 
 ```typescript
 import { resolveRoute } from "@/config/links";
@@ -419,21 +344,13 @@ export async function generateMetadata({ params }) {
 }
 ```
 
-It also takes a route declared in code, typed from the routes.
-
-```typescript
-resolveRoute({ _type: "post", slug: "launch" });
-```
-
-When a link or route resolves to `undefined`, a message in development says exactly why: an unexpanded reference, a type with no route, a parameter with no value, or a stored destination the plugin does not recognize.
-
 <br />
 
 ### Options
 
 #### External Links
 
-External links open in a new tab by default, and downloads **never** do. Set `openExternalInNewTab` to `false` to keep every link in the same tab.
+Links to other sites open in a new tab by default. Set `openExternalInNewTab` to `false` to keep every link in the same tab.
 
 ```typescript
 defineLinkConfig({
@@ -444,7 +361,7 @@ defineLinkConfig({
 
 #### Page Titles
 
-A page link with no label falls back to the referenced document's title, read from `title`. When documents keep their title under another name, set `title.field` here and on the plugin, and the fragment, the label, and the Studio's previews all follow it.
+A page link with no label uses the referenced document's title, read from `title`. When documents keep their title under another name, set `title.field` both here and on the plugin.
 
 ```typescript
 defineLinkConfig({
@@ -453,38 +370,27 @@ defineLinkConfig({
 });
 ```
 
-When the title needs composing rather than reading, add a `resolver`. It receives the fetched document and returns the label.
+When the label needs composing, a `resolver` receives the fetched document and returns the label.
 
 ```typescript
 defineLinkConfig({
   // ...
-  title: { field: "name", resolver: (document) => `${document.name} | Acme Inc.` },
+  title: { resolver: (document) => `${document.title} | Acme Inc.` },
 });
 ```
 
 #### Resolvers
 
-Occasionally an `href` needs something only the site can supply, for example a signed URL for files or a referral parameter on external links. A resolver is a function for one destination that receives the `href` the plugin built and returns the one to use.
+A resolver supplies what only the site knows about an `href`, such as a signed URL for a file or a referral parameter on a URL. Each resolver handles one destination. It receives the `href` the plugin built and the stored link, and returns the `href` to use, or `undefined` for no link.
 
-```typescript
-defineLinkConfig({
-  // ...
-  resolvers: {
-    file: (href, link) => signUrl(link.file?.asset),
-    url: (href) => `${href}?ref=acme`,
-  },
-});
-```
-
-The second argument is the stored link, narrowed to the destination, so `link.file` is typed in `file` and `link.reference` in `page`. Return `undefined` to produce no link. For page links, the author's anchor and search parameters are appended after the resolver runs. Resolvers run for **stored links only**, so a route or `href` passed in code never reaches one.
-
-A resolver can be `async`. If any resolver returns a promise, `resolveLink` returns a promise for every link, and its return type says so, so rendering code is written one way rather than two.
+A resolver can be `async`. When any resolver is, `resolveLink` returns a promise for every link.
 
 ```typescript
 defineLinkConfig({
   // ...
   resolvers: {
     file: async (href, link) => await signUrl(link.file?.asset),
+    url: (href) => `${href}?ref=acme`,
   },
 });
 
@@ -501,15 +407,7 @@ The rest of this document covers the shape of a stored link and everything the p
 
 ### Stored Links
 
-`SanityLink` is the type of a stored link. It is a discriminated union on `type`, so narrowing on `type` reveals that destination's fields. Pass a document type as a type parameter to type a page link's reference.
-
-```typescript
-import type { SanityLink } from "@driftime/sanity-plugin-link/render";
-
-export interface SanityButton {
-  link?: SanityLink<SanityPage>;
-}
-```
+`SanityLink` is the type of a stored link, a union discriminated on `type`. A document type passed as its type parameter, as in `SanityLink<SanityPage>`, sets the type of a page link's reference.
 
 ```json
 {
@@ -522,20 +420,20 @@ export interface SanityButton {
 }
 ```
 
-| Field          | Type                      | Destination | Purpose                                                                       |
-| -------------- | ------------------------- | ----------- | ----------------------------------------------------------------------------- |
-| `_type`        | `string`                  | all         | `link` for a field, `linkMark` for a Portable Text annotation.                |
-| `type`         | `SanityLinkDestination`   | all         | The destination. Narrows the union.                                           |
-| `label`        | `string`                  | all         | The link text. Optional on a page link, which falls back to the page's title. |
-| `reference`    | `SanityLinkReference`     | `page`      | The referenced document. Expanded by `linkFragment`.                          |
-| `anchor`       | `string`                  | `page`      | An optional fragment, appended to the resolved path.                          |
-| `searchParams` | `SanityLinkSearchParam[]` | `page`      | Optional query string entries, appended to the resolved path.                 |
-| `anchor`       | `string`                  | `anchor`    | A fragment on the current page. Resolves to `#` and the fragment.             |
-| `url`          | `string`                  | `url`       | An absolute URL. Resolves as written, or to a relative path at `baseUrl`.     |
-| `email`        | `string`                  | `email`     | An email address. Resolves to `mailto:`.                                      |
-| `subject`      | `string`                  | `email`     | An optional subject line, appended as `?subject=`.                            |
-| `phone`        | `string`                  | `phone`     | A phone number. Resolves to `tel:` with spaces removed.                       |
-| `file`         | `SanityLinkFile`          | `file`      | A file asset. Resolves to the asset URL with `download` set.                  |
+| Field          | Type                      | Destination | Purpose                                                             |
+| -------------- | ------------------------- | ----------- | ------------------------------------------------------------------- |
+| `_type`        | `string`                  | all         | `link` for a field, `linkMark` for a Portable Text annotation.      |
+| `type`         | `SanityLinkDestination`   | all         | The destination.                                                    |
+| `label`        | `string`                  | all         | The link text, absent on an annotation and optional on a page link. |
+| `reference`    | `SanityLinkReference`     | `page`      | The referenced document.                                            |
+| `anchor`       | `string`                  | `page`      | An optional fragment, appended to the resolved path.                |
+| `searchParams` | `SanityLinkSearchParam[]` | `page`      | Optional query string entries, appended to the resolved path.       |
+| `anchor`       | `string`                  | `anchor`    | A fragment on the current page.                                     |
+| `url`          | `string`                  | `url`       | An absolute URL.                                                    |
+| `email`        | `string`                  | `email`     | An email address.                                                   |
+| `subject`      | `string`                  | `email`     | An optional subject line, appended as `?subject=`.                  |
+| `phone`        | `string`                  | `phone`     | A phone number.                                                     |
+| `file`         | `SanityLinkFile`          | `file`      | A file asset.                                                       |
 
 <br />
 
@@ -545,7 +443,7 @@ export interface SanityButton {
 | ----------------------------------- | ------------------------------------- | ----------------------------------------------------------- |
 | `linkPlugin(config)`                | `@driftime/sanity-plugin-link`        | Registers the `link` type.                                  |
 | `linkAnnotation`                    | `@driftime/sanity-plugin-link`        | A Portable Text annotation with the link dialog.            |
-| `PortableTextLinkPlugins`           | `@driftime/sanity-plugin-link`        | Makes pasted links write `linkAnnotation`.                  |
+| `PortableTextLinkPlugins`           | `@driftime/sanity-plugin-link`        | Makes pasted links use `linkAnnotation`.                    |
 | `defineLinkConfig(config)`          | `@driftime/sanity-plugin-link/render` | Takes the routes and returns the site's functions and GROQ. |
 | `defineLinkRoutes(routes)`          | `@driftime/sanity-plugin-link/render` | Declares a route table, checked and typed.                  |
 | `resolveActivePath(href, pathname)` | `@driftime/sanity-plugin-link/render` | Whether a resolved link leads to the current page.          |
@@ -595,7 +493,7 @@ MIT © [Driftime®](https://driftime.com). See [LICENSE](https://github.com/drif
 
 ## Acknowledgements
 
-Icons for the Studio's own controls come from `@sanity/icons`, so they match the rest of the Studio. The plugin's own icons are based on [Lucide](https://lucide.dev), distributed under the [ISC License](https://github.com/lucide-icons/lucide/blob/main/LICENSE).
+Icons for the Studio's own controls come from `@sanity/icons`, so they match the rest of the Studio. The plugin's own Studio icons are based on [Lucide](https://lucide.dev), distributed under the [ISC License](https://github.com/lucide-icons/lucide/blob/main/LICENSE), and its logo comes from [Central Icon System](https://iconists.co/central), used under its license.
 
 <br />
 <br />
@@ -603,7 +501,7 @@ Icons for the Studio's own controls come from `@sanity/icons`, so they match the
 <div align="center">
   <p><strong>Built alongside <a href="https://cairn.driftime.com">Cairn</a>, a starting point for responsible web experiences.</strong></p>
   <p>Part of a suite of Sanity Studio plugins by Driftime®</p>
-  <p><a href="https://github.com/driftime/sanity-plugins#readme">Sanity Plugins</a> · <a href="https://github.com/driftime/sanity-plugins/tree/main/packages/handbook#readme">Handbook</a> · <a href="https://github.com/driftime/sanity-plugins/tree/main/packages/icon#readme">Icon</a> · <a href="https://github.com/driftime/sanity-plugins/tree/main/packages/color#readme">Color</a> · <a href="https://github.com/driftime/sanity-plugins/tree/main/packages/link#readme">Link</a></p>
+  <p><a href="https://github.com/driftime/sanity-plugins#readme">Sanity Plugins</a> · <a href="https://github.com/driftime/sanity-plugins/tree/main/packages/handbook#readme">Handbook</a> · <a href="https://github.com/driftime/sanity-plugins/tree/main/packages/icon#readme">Icon</a> · <a href="https://github.com/driftime/sanity-plugins/tree/main/packages/color#readme">Color</a> · <a href="https://github.com/driftime/sanity-plugins/tree/main/packages/link#readme">Link</a> · <a href="https://github.com/driftime/sanity-plugins/tree/main/packages/font#readme">Font</a></p>
 </div>
 
 <br />
