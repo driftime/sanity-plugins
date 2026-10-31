@@ -26,9 +26,9 @@ export async function writeIconNames(names: Map<string, Set<string>>) {
 
   const content = [
     `// Written by ${pluginName}'s build step from the project's installed icon libraries.`,
-    "export type SanityIconNames = {",
-    ...entries,
-    "};",
+    ...(isDefined(entries)
+      ? ["export type SanityIconNames = {", ...entries, "};"]
+      : ["export type SanityIconNames = never;"]),
     "",
   ].join("\n");
 

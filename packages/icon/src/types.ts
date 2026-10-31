@@ -46,12 +46,14 @@ export type SanityIconStyle<Library extends string> = Library extends SanityIcon
  *
  * @public
  */
-export type SanityIconName<Library extends string> = Library extends keyof SanityIconNames
-  ? SanityIconNames[Library]
-  : string;
+export type SanityIconName<Library extends string> = [SanityIconNames] extends [never]
+  ? string
+  : Library extends keyof SanityIconNames
+    ? SanityIconNames[Library]
+    : string;
 
 /** Libraries the build step has listed, or any identifier before it has, so the project's own folders can be named. */
-export type ListedLibraryId = [keyof SanityIconNames] extends [never]
+export type ListedLibraryId = [SanityIconNames] extends [never]
   ? string & NonNullable<unknown>
   : Extract<keyof SanityIconNames, string>;
 
