@@ -72,6 +72,10 @@
       "source": "./src/names.ts",
       "default": "./dist/names.js"
     },
+    "./icon": {
+      "source": "./src/icon.ts",
+      "default": "./dist/icon.js"
+    },
     "./package.json": "./package.json"
   },
   "publishConfig": {
@@ -84,6 +88,7 @@
       "./read-worker": "./dist/read-worker.js",
       "./sets": "./dist/sets.js",
       "./names": "./dist/names.js",
+      "./icon": "./dist/icon.js",
       "./package.json": "./package.json"
     },
     "access": "public"

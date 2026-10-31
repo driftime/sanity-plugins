@@ -4,9 +4,13 @@ export default defineConfig({
   dist: "dist",
   tsconfig: "tsconfig.dist.json",
   reactCompiler: true,
-  // The placeholders stay their own published files, so the build step can replace them.
+  // Each stays its own published file, so the build step can replace a placeholder and a site can drop `Icon`.
   deps: {
     onlyBundle: [/^@repo\//u],
-    neverBundle: ["@driftime/sanity-plugin-icon/sets", "@driftime/sanity-plugin-icon/names"],
+    neverBundle: [
+      "@driftime/sanity-plugin-icon/sets",
+      "@driftime/sanity-plugin-icon/names",
+      "@driftime/sanity-plugin-icon/icon",
+    ],
   },
 });
