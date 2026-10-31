@@ -1,4 +1,5 @@
 import { colorPlugin } from "@driftime/sanity-plugin-color";
+import { fontPlugin } from "@driftime/sanity-plugin-font";
 import { handbookPlugin, handbookStructure } from "@driftime/sanity-plugin-handbook";
 import { iconPlugin } from "@driftime/sanity-plugin-icon";
 import { linkPlugin } from "@driftime/sanity-plugin-link";
@@ -71,5 +72,6 @@ export default defineConfig({
     iconPlugin({ library: "lucide" }),
     colorPlugin({ palette }),
     linkPlugin({ documentTypes: [home.name, page.name] }),
+    fontPlugin(),
   ],
 });

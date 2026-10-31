@@ -11,6 +11,7 @@
   },
   "dependencies": {
     "@driftime/sanity-plugin-color": "workspace:*",
+    "@driftime/sanity-plugin-font": "workspace:*",
     "@driftime/sanity-plugin-handbook": "workspace:*",
     "@driftime/sanity-plugin-icon": "workspace:*",
     "@driftime/sanity-plugin-link": "workspace:*",

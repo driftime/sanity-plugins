@@ -232,6 +232,19 @@ const demo = defineType({
     defineField({ name: "emailLink", type: "link", description: "Email address visitors can write to." }),
     defineField({ name: "phoneLink", type: "link", description: "Telephone number visitors can call." }),
     defineField({ name: "pressKitLink", type: "link", description: "Downloadable press kit." }),
+    defineField({ name: "headingFont", type: "font", description: "Typeface for headings." }),
+    defineField({
+      name: "bodyFont",
+      type: "font",
+      description: "Typeface for body text, with italics.",
+      options: { styles: ["normal", "italic"] },
+    }),
+    defineField({
+      name: "brandFont",
+      type: "font",
+      description: "Uploaded typeface for the logo and display text.",
+      options: { sources: ["upload"], weights: [400] },
+    }),
   ],
 });
 

@@ -1,3 +1,4 @@
+import { withFonts } from "@driftime/sanity-plugin-font/vite";
 import { withIcons } from "@driftime/sanity-plugin-icon/vite";
 import { defineCliConfig } from "sanity/cli";
 
@@ -8,5 +9,5 @@ export default defineCliConfig({
     projectId,
     dataset,
   },
-  vite: (config) => withIcons()({ ...config, resolve: { ...config.resolve, tsconfigPaths: true } }),
+  vite: (config) => withFonts()(withIcons()({ ...config, resolve: { ...config.resolve, tsconfigPaths: true } })),
 });
