@@ -1,5 +1,11 @@
 # @driftime/sanity-plugin-icon
 
+## 0.5.2
+
+### Patch Changes
+
+- Stopped sites that only call `getIcon` from bundling React.
+
 ## 0.5.1
 
 ### Patch Changes
