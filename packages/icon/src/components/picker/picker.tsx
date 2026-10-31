@@ -1,3 +1,5 @@
+import { Problem } from "@repo/components/problem";
+import { getCenteredScrollTop, getNextIndex, getRevealedScrollTop, getVisibleRows } from "@repo/lib/grid";
 import { isDefined } from "@repo/lib/utils";
 import { SearchIcon } from "@sanity/icons/Search";
 import { Box, Dialog, Flex, Spinner, Stack, Text, TextInput } from "@sanity/ui";
@@ -5,14 +7,12 @@ import type { ChangeEvent, ComponentProps, KeyboardEvent } from "react";
 import { useEffect, useRef, useState } from "react";
 
 import { Library } from "@/components/picker/library";
-import { Problem } from "@/components/picker/problem";
 import { Recent } from "@/components/picker/recent";
 import { Tooltip } from "@/components/picker/tooltip";
-import { gridHeight, gridRowHeight } from "@/config/grid";
+import { gridHeight, gridLayout, gridRowHeight } from "@/config/grid";
 import { useIconLibrary } from "@/hooks/use-icon-library";
 import { useIconTooltip } from "@/hooks/use-icon-tooltip";
 import { useRecentIcons } from "@/hooks/use-recent-icons";
-import { getCenteredScrollTop, getNextIndex, getRevealedScrollTop, getVisibleRows } from "@/lib/grid";
 import type { LibraryIcon } from "@/lib/library";
 import { normalizeTerms, resolveIconStyle, selectIcons } from "@/lib/library";
 import { getIconSetKey } from "@/lib/registry";
@@ -62,7 +62,7 @@ export function Picker({ library: libraryName, iconStyle, allowed, selected, onS
 
   const { hovered, handleHover, clearHover } = useIconTooltip(scrolling);
 
-  const rows = getVisibleRows(scrollRow, results.length);
+  const rows = getVisibleRows(gridLayout, scrollRow, results.length);
 
   const selectedIndex = searching || !isDefined(selected) ? -1 : icons.findIndex((icon) => icon.name === selected);
   const activeIndex = movedIndex ?? Math.max(0, selectedIndex);
@@ -71,7 +71,7 @@ export function Picker({ library: libraryName, iconStyle, allowed, selected, onS
     const element = scroller.current;
     if (!isDefined(element) || selectedIndex === -1) return;
 
-    element.scrollTop = getCenteredScrollTop(selectedIndex);
+    element.scrollTop = getCenteredScrollTop(gridLayout, selectedIndex);
   }, [scroller, selectedIndex]);
 
   useEffect(
@@ -157,7 +157,7 @@ export function Picker({ library: libraryName, iconStyle, allowed, selected, onS
       return;
     }
 
-    const next = getNextIndex(event.key, activeIndex, last);
+    const next = getNextIndex(gridLayout, event.key, activeIndex, last);
     if (!isDefined(next)) return;
 
     event.preventDefault();
@@ -169,7 +169,7 @@ export function Picker({ library: libraryName, iconStyle, allowed, selected, onS
     const element = scroller.current;
     if (!isDefined(element)) return;
 
-    element.scrollTop = getRevealedScrollTop(index, element.scrollTop);
+    element.scrollTop = getRevealedScrollTop(gridLayout, index, element.scrollTop);
   }
 
   return (

@@ -1,10 +1,10 @@
 import { Field } from "@repo/components/field";
+import { Hidden } from "@repo/components/hidden";
 import { createSanityIcon } from "@repo/lib/icons";
 import { convertCase, isDefined } from "@repo/lib/utils";
 import { defineArrayMember, defineField, defineType } from "sanity";
 
 import { Anchor } from "@/components/anchor";
-import { Hidden } from "@/components/hidden";
 import { createInput } from "@/components/input";
 import { SearchParams } from "@/components/search-params";
 import { defaultTitleField } from "@/config/defaults";

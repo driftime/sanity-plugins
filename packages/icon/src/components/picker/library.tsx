@@ -1,3 +1,4 @@
+import type { getVisibleRows } from "@repo/lib/grid";
 import { isDefined } from "@repo/lib/utils";
 import { Box, Button, Flex, Grid, Text } from "@sanity/ui";
 import type { ComponentProps, RefObject } from "react";
@@ -5,7 +6,6 @@ import type { ComponentProps, RefObject } from "react";
 import type { CellProps } from "@/components/picker/cell";
 import { Cell } from "@/components/picker/cell";
 import { gridColumns, gridHeight, gridLayoutStyle, gridRowHeight } from "@/config/grid";
-import type { getVisibleRows } from "@/lib/grid";
 import type { LibraryIcon } from "@/lib/library";
 
 export type LibraryProps = Omit<ComponentProps<typeof Box>, "children" | "onSelect"> & {

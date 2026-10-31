@@ -1,6 +1,6 @@
-import { useState } from "react";
+import { useRecent } from "@repo/lib/recent";
 
-import { clearRecent, readRecent, writeRecent } from "@/lib/recent";
+import { recentIconStore } from "@/lib/recent";
 
 /**
  * Tracks the icons an author chose most recently from one library style. The list is read when the picker opens, so
@@ -10,16 +10,5 @@ import { clearRecent, readRecent, writeRecent } from "@/lib/recent";
  * @returns The recent icon names, most recent first, and functions to add to and clear them.
  */
 export function useRecentIcons(scope: string) {
-  const [recent, setRecent] = useState<string[]>(() => readRecent(scope));
-
-  function remember(name: string) {
-    setRecent(writeRecent(scope, name));
-  }
-
-  function forget() {
-    clearRecent(scope);
-    setRecent([]);
-  }
-
-  return { recent, remember, forget };
+  return useRecent(recentIconStore, scope);
 }

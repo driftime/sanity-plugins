@@ -2,8 +2,6 @@ import { WarningOutlineIcon } from "@sanity/icons/WarningOutline";
 import { Card, Flex, Stack, Text } from "@sanity/ui";
 import type { ComponentProps } from "react";
 
-import type { LibraryProblem } from "@/lib/library";
-
 export type CodeTextProps = Omit<ComponentProps<"span">, "children"> & {
   text: string;
 };
@@ -23,7 +21,7 @@ export function CodeText({ text, ...props }: CodeTextProps) {
 }
 
 export type ProblemProps = Omit<ComponentProps<typeof Card>, "children"> & {
-  problem: LibraryProblem;
+  problem: { title: string; description: string };
 };
 
 export function Problem({ problem, ...props }: ProblemProps) {

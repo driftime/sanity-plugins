@@ -1,3 +1,5 @@
+import type { GridLayout } from "@repo/lib/grid";
+
 /** Cell size in pixels, fixed so the grid never reflows. */
 export const gridCellSize = 40;
 
@@ -11,13 +13,19 @@ export const gridRowHeight = gridCellSize + gridRowGap;
 export const gridColumns = 8;
 
 /** Rows visible at once. */
-export const gridVisibleRows = 8;
+const gridVisibleRows = 8;
 
 /** Height of the scrolling area. The last row has no gap after it. */
 export const gridHeight = gridVisibleRows * gridRowHeight - gridRowGap;
 
-/** Extra rows rendered above and below the visible ones, so rows are already drawn as they scroll into view. */
-export const gridOverscan = gridVisibleRows;
+/** Layout the grid's scrolling and keyboard movement work from. */
+export const gridLayout: GridLayout = {
+  columns: gridColumns,
+  rowHeight: gridRowHeight,
+  visibleRows: gridVisibleRows,
+  height: gridHeight,
+  overscan: gridVisibleRows,
+};
 
 /** Layout shared by both grids, so recent icons line up with the library's columns. */
 export const gridLayoutStyle = { justifyItems: "center", rowGap: gridRowGap } as const;
