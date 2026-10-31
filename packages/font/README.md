@@ -25,6 +25,17 @@ On the site, a font chosen in Sanity is used much like one from `next/font`, whe
 
 <br />
 
+<figure>
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="https://raw.githubusercontent.com/driftime/sanity-plugins/HEAD/packages/font/assets/font-picker-dark.png" />
+    <source media="(prefers-color-scheme: light)" srcset="https://raw.githubusercontent.com/driftime/sanity-plugins/HEAD/packages/font/assets/font-picker-light.png" />
+    <img src="https://raw.githubusercontent.com/driftime/sanity-plugins/HEAD/packages/font/assets/font-picker-light.png" alt="The font picker open in Sanity Studio on the Google Fonts tab, showing a search field, menus for kind and sort order, and a grid of popular families, each set in its own typeface" />
+  </picture>
+  <p align="center"><sub><em>The font picker, with every Google Fonts family set in its own typeface.</em></sub></p>
+</figure>
+
+<br />
+
 ## Installation
 
 Font is built for Sanity Studio 6.10 and React 19 and declares both as peer dependencies, so the Studio needs to be on those versions already. Node 20.19 or later is required, or 22.12 or later on Node 22.
@@ -202,6 +213,17 @@ Uploaded files are served from the Sanity CDN, which only sends fonts to the ori
 
 <br />
 
+<figure>
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="https://raw.githubusercontent.com/driftime/sanity-plugins/HEAD/packages/font/assets/font-upload-dark.png" />
+    <source media="(prefers-color-scheme: light)" srcset="https://raw.githubusercontent.com/driftime/sanity-plugins/HEAD/packages/font/assets/font-upload-light.png" />
+    <img src="https://raw.githubusercontent.com/driftime/sanity-plugins/HEAD/packages/font/assets/font-upload-light.png" alt="The font picker on the Upload tab, with the family Landour, the category Display, and one uploaded ExtraBold file above a drop zone for more" />
+  </picture>
+  <p align="center"><sub><em>An uploaded font, with each file's weight and style read from the file itself.</em></sub></p>
+</figure>
+
+<br />
+
 ### Previewing the Font
 
 Once a font is chosen, the field shows "Aa" in each of its weights and styles, and `preview.text` replaces it with the site's own text.
@@ -214,6 +236,17 @@ defineField({
   options: { preview: { text: "Welcome to Acme Inc." } },
 });
 ```
+
+<br />
+
+<figure>
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="https://raw.githubusercontent.com/driftime/sanity-plugins/HEAD/packages/font/assets/font-field-dark.png" />
+    <source media="(prefers-color-scheme: light)" srcset="https://raw.githubusercontent.com/driftime/sanity-plugins/HEAD/packages/font/assets/font-field-light.png" />
+    <img src="https://raw.githubusercontent.com/driftime/sanity-plugins/HEAD/packages/font/assets/font-field-light.png" alt="A Body Font field in Sanity Studio set to Spectral, previewing Aa in Regular, Italic, SemiBold, and SemiBold Italic" />
+  </picture>
+  <p align="center"><sub><em>A chosen font, previewed in each weight and style the field requires.</em></sub></p>
+</figure>
 
 <br />
 
