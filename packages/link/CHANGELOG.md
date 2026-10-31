@@ -1,5 +1,11 @@
 # @driftime/sanity-plugin-link
 
+## 0.3.1
+
+### Patch Changes
+
+- f58a423: Rewrote the README for the developers installing the plugin, with refreshed screenshots.
+
 ## 0.3.0
 
 ### Minor Changes

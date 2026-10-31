@@ -1,5 +1,11 @@
 # @driftime/sanity-plugin-color
 
+## 0.1.4
+
+### Patch Changes
+
+- f58a423: Rewrote the README for the developers installing the plugin, with refreshed screenshots.
+
 ## 0.1.3
 
 ### Patch Changes

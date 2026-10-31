@@ -1,6 +1,6 @@
 {
   "name": "@driftime/sanity-plugin-font",
-  "version": "0.1.0",
+  "version": "0.1.1",
   "description": "Fonts for Sanity Studio, from the Google Fonts catalog or a brand's own files.",
   "keywords": [
     "font",
