@@ -242,8 +242,8 @@ const demo = defineType({
     defineField({
       name: "brandFont",
       type: "font",
-      description: "Uploaded typeface for the logo and display text.",
-      options: { sources: ["upload"], weights: [400] },
+      description: "Brand typeface for the logo and display text.",
+      options: { weights: [800] },
     }),
   ],
 });

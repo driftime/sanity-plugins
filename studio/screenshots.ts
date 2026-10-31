@@ -10,7 +10,7 @@ import { projectId } from "@/environment";
 
 interface Shot {
   /** Plugin the screenshot belongs to, which names its assets folder. */
-  plugin: "handbook" | "icon" | "color" | "link";
+  plugin: "handbook" | "icon" | "color" | "link" | "font";
   /** File name without the appearance suffix, such as `handbook-fields`. */
   name: string;
   /**
@@ -198,6 +198,19 @@ async function frameDemoFields(page: Page, fields: Record<string, string>) {
   return Object.fromEntries(Object.entries(fields).map(([key, field]) => [key, findDemoField(page, field)]));
 }
 
+/**
+ * Waits until every font sample on the page has loaded, since a sample stays hidden until it has.
+ *
+ * @param page - The browser page.
+ */
+async function waitForFontSamples(page: Page) {
+  await page.waitForFunction(() =>
+    [...document.querySelectorAll<HTMLElement>('[data-ui="Text"]')]
+      .filter((element) => element.style.fontFamily.startsWith('"font-sample'))
+      .every((element) => getComputedStyle(element).opacity === "1"),
+  );
+}
+
 /** Every screenshot the script takes. */
 const shots: Shot[] = [
   {
@@ -311,6 +324,35 @@ const shots: Shot[] = [
         "press-kit": "pressKitLink",
       });
       return fields;
+    },
+  },
+  {
+    plugin: "font",
+    name: "font-picker",
+    open: async (page) => {
+      const dialog = await openDemoDialog(page, "headingFont");
+      await dialog.locator('[role="option"]').first().waitFor();
+      await waitForFontSamples(page);
+      return dialog;
+    },
+  },
+  {
+    plugin: "font",
+    name: "font-field",
+    open: async (page) => {
+      const { field } = await frameDemoFields(page, { field: "bodyFont" });
+      await waitForFontSamples(page);
+      return field;
+    },
+  },
+  {
+    plugin: "font",
+    name: "font-upload",
+    open: async (page) => {
+      const dialog = await openDemoDialog(page, "brandFont");
+      await dialog.getByText("ExtraBold", { exact: true }).waitFor();
+      await waitForFontSamples(page);
+      return dialog;
     },
   },
 ];
