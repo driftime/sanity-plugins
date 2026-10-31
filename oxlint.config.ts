@@ -198,6 +198,13 @@ export default defineConfig({
       },
     },
     {
+      files: ["packages/font/**"],
+      rules: {
+        // The virtualised family list can't use native list elements, so ARIA roles give it list semantics.
+        "jsx-a11y/prefer-tag-over-role": "off",
+      },
+    },
+    {
       files: ["packages/icon/src/read-worker.ts"],
       rules: {
         // A worker thread posts to its parent through Node's message port, which has no target origin.

@@ -45,6 +45,12 @@ Links for Sanity Studio, covering every destination and resolved from routes dec
 
 [Read the docs](packages/link/README.md) · [`@driftime/sanity-plugin-link`](https://www.npmjs.com/package/@driftime/sanity-plugin-link)
 
+### <picture><source media="(prefers-color-scheme: dark)" srcset="https://raw.githubusercontent.com/driftime/sanity-plugins/HEAD/packages/font/assets/icon-dark.svg" /><source media="(prefers-color-scheme: light)" srcset="https://raw.githubusercontent.com/driftime/sanity-plugins/HEAD/packages/font/assets/icon-light.svg" /><img src="https://raw.githubusercontent.com/driftime/sanity-plugins/HEAD/packages/font/assets/icon-light.svg" alt="" width="24" height="24" align="top" /></picture> Font
+
+Fonts for Sanity Studio, from the Google Fonts catalog or a brand's own files.
+
+[Read the docs](packages/font/README.md) · [`@driftime/sanity-plugin-font`](https://www.npmjs.com/package/@driftime/sanity-plugin-font)
+
 <br />
 
 ## Installation
@@ -86,7 +92,7 @@ MIT © [Driftime®](https://driftime.com). See [LICENSE](./LICENSE).
 
 <div align="center">
   <p><strong>Built alongside <a href="https://cairn.driftime.com">Cairn</a>, a starting point for responsible web experiences.</strong></p>
-  <p><a href="https://github.com/driftime/sanity-plugins/tree/main/packages/handbook#readme">Handbook</a> · <a href="https://github.com/driftime/sanity-plugins/tree/main/packages/icon#readme">Icon</a> · <a href="https://github.com/driftime/sanity-plugins/tree/main/packages/color#readme">Color</a> · <a href="https://github.com/driftime/sanity-plugins/tree/main/packages/link#readme">Link</a></p>
+  <p><a href="https://github.com/driftime/sanity-plugins/tree/main/packages/handbook#readme">Handbook</a> · <a href="https://github.com/driftime/sanity-plugins/tree/main/packages/icon#readme">Icon</a> · <a href="https://github.com/driftime/sanity-plugins/tree/main/packages/color#readme">Color</a> · <a href="https://github.com/driftime/sanity-plugins/tree/main/packages/link#readme">Link</a> · <a href="https://github.com/driftime/sanity-plugins/tree/main/packages/font#readme">Font</a></p>
 </div>
 
 <br />

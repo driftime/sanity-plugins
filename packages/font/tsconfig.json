@@ -1,0 +1,13 @@
+{
+  "extends": "../../tsconfig.base.json",
+  "compilerOptions": {
+    "rootDir": ".",
+    "paths": {
+      "@/*": ["./src/*"],
+      "@driftime/sanity-plugin-font/catalog": ["./src/catalog.ts"],
+      "@driftime/sanity-plugin-font/names": ["./src/names.ts"],
+      "@driftime/sanity-plugin-font/font-styles": ["./src/font-styles.ts"]
+    }
+  },
+  "include": ["**/*.ts", "**/*.tsx"]
+}
